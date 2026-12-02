@@ -24,7 +24,7 @@ check("junk is dropped", parseFunnelEvent("not json") === null && parseFunnelEve
 check("an oversized body is dropped", parseFunnelEvent(JSON.stringify({ step: "landing", pad: "x".repeat(400) })) === null);
 
 // The pages must not contradict each other on billing or brand line.
-const { readFileSync } = await import("node:fs");
+const { readFileSync, readdirSync } = await import("node:fs");
 const startJs = readFileSync("client/public/start/app.js", "utf8");
 const payHtml = readFileSync("client/public/pay/index.html", "utf8");
 // 22 Nov: 8 results in rows of 3 left an empty dark hole on wide screens. A short row now gets a Start tile.
@@ -75,7 +75,7 @@ check("page watch names the biggest drop-off", sum.todaySoFar.biggestDrop?.from 
 
 // No dead ends: every screen except health and under-18 offers a way to stay in touch, across every answer combination.
 {
-  const cut = startJs.indexOf("// No health- or age-derived result");
+  const cut = startJs.indexOf("const COUNTED_OUTCOMES=");
   const page = new Function("location", startJs.slice(0, cut).replace('"use strict";', "") + ";return {QUESTIONS,routeAnswers,renderOutcome,spotsOpen};")({ hash: "", origin: "https://www.kamlife.co.za" });
   let combos: Record<string, string>[] = [{}];
   for (const q of page.QUESTIONS) combos = combos.flatMap((c: any) => q.options.map((o: string[]) => ({ ...c, [q.key]: o[0] })));
@@ -90,7 +90,7 @@ check("page watch names the biggest drop-off", sum.todaySoFar.biggestDrop?.from 
 check("a non-fit reason (budget) is counted", parseFunnelEvent({ step: "outcome", outcome: "BUDGET", src: "TT" })?.outcome === "BUDGET");
 check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "BUDGET", src: "TT" })?.step === "channel");
 {
-  const cut = startJs.indexOf("// No health- or age-derived result");
+  const cut = startJs.indexOf("const COUNTED_OUTCOMES=");
   const page = new Function("location", startJs.slice(0, cut).replace('"use strict";', "") + ";return {routeAnswers,messageFor,renderOutcome,QUESTIONS};")({ hash: "", origin: "https://www.kamlife.co.za" });
   const explorer = { goal: "weight", train: "home", need: "food", commit: "ready", start: "looking", med: "none" };
   const r = page.routeAnswers(explorer, true);
@@ -202,6 +202,14 @@ check("the landing page and share preview welcome people who are just starting",
   const numbers = pages.match(/(?:\+?27|0)[\s-]?\d{2}[\s-]?\d{3}[\s-]?\d{4}/g) ?? [];
   const other = numbers.filter(n => n.replace(/\D/g, "").replace(/^0/, "27") !== "27658829664");
   check(`the only phone number on the pay and start pages is 065 882 9664${other.length ? ` (found: ${other.join(", ")})` : ""}`, numbers.length > 0 && other.length === 0);
+}
+
+// Security (2 Dec): anyone can view-source the website, so builder notes live in docs/website-notes.md, never in client/public.
+{
+  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
+  const served = walk("client/public").filter(f => /\.(js|html|css)$/.test(f));
+  const noted = served.filter(f => { const s = readFileSync(f, "utf8"); return /^\s*\/\//m.test(s) || /\/\*[\s\S]*?\*\//.test(s) || /<!--/.test(s); });
+  check(`no builder comments in the served website files${noted.length ? ` (found in: ${noted.join(", ")})` : ""}`, served.length > 0 && noted.length === 0);
 }
 
 console.log(failed ? `\n${failed} failed` : "\nstart-funnel-tests: all passed");

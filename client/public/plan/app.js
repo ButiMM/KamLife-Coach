@@ -1,5 +1,4 @@
 "use strict";
-// Client picks where they train and how many days a week: that programme shows, every day of it.
 const P = window.KAMLIFE_PROGRAMMES || {};
 const state = { where: "", days: "" };
 function parse(text) {

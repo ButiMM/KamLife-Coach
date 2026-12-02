@@ -1,4 +1,3 @@
-// Company payment details: edit a value here once to update its display and Copy button.
 const BANK = "FNB / RMB";
 const ACCOUNT_NAME = "KamLife (Pty) Ltd";
 const ACCOUNT_NUMBER = "63222881525";
