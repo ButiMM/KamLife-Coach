@@ -1,17 +1,10 @@
 "use strict";
 const KOKETSO_WHATSAPP = "27658829664";
 const PRICE = 250;
-// Open or full is set by the founder in Railway (KAMLIFE_SPOTS=full), no code change: /api/spots says which.
-// If that can't be read, the page stays open; the founder still chooses who starts.
 let spotsOpen = true;
 try{fetch("/api/spots",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.open==="boolean")spotsOpen=j.open;}).catch(()=>{});}catch(e){}
 const REPLY_HOURS = "6am and 8pm";
-// Add only real client quotes with permission. No sample or placeholder quotes.
-// Each entry requires {firstName, quote, consent: true}; at most two are shown.
 const CLIENT_QUOTES = [
-  // Real client wins, used with each client's yes (founder confirmed 17 Nov). `win` is the result in our words;
-  // `quote` is only ever her exact WhatsApp words; `said` says where a win without exact words came from.
-  // No first name: shown as "KamLife client".
   {win:"Back in a dress she hadn't worn in two years.",said:"in a voice note",consent:true},
   {firstName:"Samukelisiwe",win:"Wearing the smaller jeans she bought in September.",quote:"Beginning of Sept I purposely bought smaller size jeans and today I am wearing the jeans 💃🏾",consent:true},
   {signedAs:"Ms Ndlovu",win:"Her size 40 skirt fits again.",quote:"I wore my size 40 skirt to church yesterday. It was tight, it fits well now.",consent:true},
@@ -19,13 +12,8 @@ const CLIENT_QUOTES = [
   {firstName:"Puntsa",win:"Seeing her abs come through.",quote:"The abs are coming!",consent:true},
   {firstName:"Tshiamo",win:"Feels like a superhero since he joined.",quote:"I feel like a superhero ever since I joined.",consent:true},
 ];
-// Supply the real public Channel URL to enable the starter follow button. Never a chat number.
 const WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029VbDsTWZJP20vhfLR6a0K";
-// true: people not training yet, or on-and-off and needing consistency help, can message the coach (tagged C).
-// Set to false when the inbox is flooded: they then get the free 14-day starter instead.
 const OPEN_TO_STARTERS = true;
-// Optional founder-supplied image only. Leave blank until consented asset is available.
- // Founder-supplied image, restored at their request.
 const SOURCES = new Set(["IG", "TT", "STATUS", "CELEB", "SHARE"]);
 const SRC = SOURCES.has(location.hash.slice(1).toUpperCase()) ? location.hash.slice(1).toUpperCase() : "LINK";
 const QUESTIONS = [
@@ -41,21 +29,10 @@ function routeAnswers(a,spotsOpen){
  if(!QUESTIONS.every(q=>q.options.some(o=>o[0]===a[q.key])))return {outcome:"INCOMPLETE",grade:null};
  if(["refer","unsure"].includes(a.med))return {outcome:"MEDICAL",grade:null};
  if(a.med==="minor")return {outcome:"GUARDIAN",grade:null};
- // Safety takes precedence. These training profiles get a self-serve first step, never coach contact.
  const notYetConsistent=a.train==="none"||(a.train==="onoff"&&a.commit==="support");
- // Flood mode only: when OPEN_TO_STARTERS is false these profiles get the free starter instead of coach contact.
  if(notYetConsistent&&!OPEN_TO_STARTERS)return {outcome:"STARTER",grade:null};
- // "Just exploring" is context, not a rejection: their message tells the coach they are still exploring.
- // 28 Nov (founder): everyone who wants to start reaches the coach. Only "not ready to make changes" is not routed to him.
  if(a.commit==="no")return {outcome:"NOT_READY",grade:null};
- // Goal and perceived cause are context, never rejection criteria.
- // Regular home/gym trainees can still qualify when they need consistency support.
- // A/B are context tags only; both receive exactly the same contact route.
- // Not training consistently yet: the free starter and the Channel come first; the committed can still
- // choose to message the coach (tagged C) while spots are open. Nobody is turned away.
- // Not training yet, or on and off: they message the coach like everyone else (tag C tells him where they're starting from).
  if(notYetConsistent)return {outcome:spotsOpen?"FIT_OPEN":"FIT_FULL",grade:"C"};
- // Workout plan only: still to the coach (tag T), who can talk food through with them.
  const grade=a.commit==="trainonly"?"T":a.commit==="ready"&&["gym","home"].includes(a.train)?"A":"B";
  return {outcome:spotsOpen?"FIT_OPEN":"FIT_FULL",grade};
 }
@@ -63,7 +40,6 @@ function firstName(raw){const word=String(raw).trim().split(/\s+/u)[0]||"";const
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function labelFor(key,value){return QUESTIONS.find(q=>q.key===key)?.options.find(o=>o[0]===value)?.[1]||"";}
 const ABOUT={sex:[["f","A woman"],["m","A man"]],age:[["18-24","18–24"],["25-34","25–34"],["35-44","35–44"],["45-54","45–54"],["55+","55+"]],days:[["0","Not yet"],["1-2","1–2"],["3-4","3–4"],["5+","5+"]]};
-// Who she is, first line of her WhatsApp message (19 Nov: the founder couldn't tell name, gender, age or country from a lead).
 function aboutLine(a){const n=firstName(a.name||"");if(!n)return "";const who=[a.sex==="f"?"woman":a.sex==="m"?"man":"",a.age||""].filter(Boolean).join(", ");const place=String(a.place||"").replace(/[\r\n]+/g," ").trim().slice(0,40);return `I'm ${n}${who?` (${who})`:""}${place?`, based in ${place}`:""}.`;}
 function messageFor(a,result){
  if(!["FIT_OPEN","FIT_FULL"].includes(result.outcome)&&!result.door)return "";
@@ -92,9 +68,6 @@ function channelFollowHtml(raw=WHATSAPP_CHANNEL_URL){
  if(!/^https:\/\/(?:www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/.test(url))return "";
  return `<div class="plan-actions"><a id="followChannel" class="secondary" href="${escapeHtml(url)}" rel="noopener noreferrer">Follow the KamLife Channel ↗</a><p class="caption">Daily plates, training and client wins. Followers hear first when spots open. Following doesn’t message the coach.</p></div>`;
 }
-// Landing (22 Nov 2026 rebuild): designed as one page. Photos are the page; every start button is
-// WhatsApp green with the WhatsApp icon and says "Start on WhatsApp"; orange is the brand accent. Sections alternate white, warm grey and navy.
-// Every start button looks like WhatsApp (green + the WhatsApp icon), because that's where KamLife happens.
 const WA_ICON='<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 3.2C8.9 3.2 3.2 8.9 3.2 16c0 2.3.6 4.5 1.7 6.4L3.1 28.9l6.7-1.8c1.9 1 4 1.6 6.2 1.6 7.1 0 12.8-5.7 12.8-12.8S23.1 3.2 16 3.2zm0 23.3c-2 0-3.9-.5-5.6-1.5l-.4-.2-4 1.1 1.1-3.9-.3-.4c-1.1-1.7-1.7-3.7-1.7-5.7 0-5.9 4.8-10.6 10.7-10.6S26.6 10 26.6 16 21.9 26.5 16 26.5zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.7-1-2.3-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.5 5.5 4.9.8.3 1.4.5 1.8.7.8.2 1.5.2 2 .1.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>';
 function startBtn(id,label,small){return `<button class="v-btn" id="${id}" type="button"><span>${label}<small>${small}</small></span><i>${WA_ICON}</i></button>`;}
 function resultHtml(r){return `<figure class="v-res"><div class="v-res-frame">${r.video?`<video data-src="${r.video}" poster="${r.poster}" muted loop playsinline preload="none" width="540" height="960" aria-label="KamLife client, before and after"></video>`:`<img src="${r.img}" width="720" height="1280" loading="lazy" decoding="async" alt="KamLife client, before and after">`}</div><figcaption class="v-res-cap">${r.seq?"<span>Before, then after</span>":"<span>Before</span><span>After</span>"}</figcaption></figure>`;}
@@ -123,12 +96,10 @@ function testimonialsHtml(quotes=CLIENT_QUOTES){
  const ok=q=>q&&q.consent===true&&typeof q.win==="string"&&q.win.trim();
  const approved=Array.isArray(quotes)?quotes.filter(ok).slice(0,6):[];
  if(!approved.length)return '<section id="testimonials" class="testimonials" hidden aria-label="Client wins"></section>';
- // signedAs: how a client asked to be named in full (e.g. "Ms Ndlovu"); otherwise her first name, or "KamLife client".
  const who=q=>typeof q.signedAs==="string"&&q.signedAs.trim()?escapeHtml(q.signedAs.trim().slice(0,40)):q.firstName&&firstName(q.firstName)?escapeHtml(firstName(q.firstName)):"KamLife client";
  return `<section id="testimonials" class="testimonials v-sec v-stone" aria-labelledby="testimonialsTitle"><div class="v-wrap"><h2 id="testimonialsTitle" class="v-h">Progress you can feel, before you see it.</h2><p>What KamLife clients told me on WhatsApp.</p><ul class="v-wins">${approved.map(q=>`<li class="v-win"><p class="v-win-h">${escapeHtml(q.win.trim())}</p>${typeof q.quote==="string"&&q.quote.trim()?`<blockquote class="v-bubble"><p>${escapeHtml(q.quote.trim())}</p><span>${who(q)}</span></blockquote>`:`<p class="v-win-who">${who(q)}, ${escapeHtml(q.said||"on WhatsApp")}</p>`}</li>`).join("")}</ul></div></section>`;
 }
 function chatHtml(){
- // An example day in the coach's own words (not a client's chat): real food, a takeaway handled, the why behind each reply.
  const day=[["day","Today"],
   ["c","07:05","Morning 👋🏾 Water first, then send me breakfast 📸"],
   ["u","07:32","Oats, banana and 2 eggs"],
@@ -148,7 +119,6 @@ function chatHtml(){
   +`<div class="v-thread">${msgs}</div>`
   +`<div class="v-input" aria-hidden="true"><span>+</span><em>Message</em><svg class="v-ico" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><svg class="v-ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><i class="v-home" aria-hidden="true"></i></div></div></div></section>`;
 }
-// The coach himself (founder photo, his consent). Words are his facts only: no qualification claims.
 function coachHtml(){
  const basics=["Walk, every day.","Strength train, at the gym or at home.","Eat whole food, fruit included.","Drink your water.","Sleep properly."];
  return `<section class="v-sec v-coach" aria-labelledby="coachTitle"><div class="v-wrap"><h2 id="coachTitle" class="v-h">Why I started KamLife</h2><img class="v-coach-img" src="/start/coach.webp" width="900" height="1037" loading="lazy" decoding="async" alt="Koketso, the KamLife coach"><blockquote class="v-why"><p>“South Africa is in a health crisis, and the advice out there makes it worse. It’s loud, it’s confusing, and everyone is selling something. Almost every woman who comes to me is confused about what actually works.</p><p>So I took it back to the basics. They changed my body, they changed my clients’ bodies, and nobody will ever tell you they’re bad for you.”</p></blockquote><ul class="v-basics">${basics.map(b=>`<li>${b}</li>`).join("")}</ul><p>Simple isn’t easy on your own. That’s my job: I keep you on the basics around your real life and your real food, and every reply comes from me. That’s why each intake stays small.</p><p class="v-sign">Koketso, founder of KamLife</p></div></section>`;
@@ -169,28 +139,20 @@ function renderOutcome(result,a){
  default:return "";
  }
  let html=`<span class="badge">${badge}</span><h1>${title}</h1><p>${body}</p>${extra}`;
- // Founder is not a medical professional: anyone with a managed condition or prescribed medication keeps their doctor in charge of it.
  if(["FIT_OPEN","FIT_FULL"].includes(result.outcome)&&a.med==="managed")html+=`<p class="med-note"><strong>Keep your doctor in the loop.</strong> I coach your training, food habits, water, sleep and steps. Your doctor stays in charge of your condition and any medication, and I never change either.</p>`;
  if(["FIT_OPEN","FIT_FULL"].includes(result.outcome)){const msg=messageFor(a,result);if(result.outcome==="FIT_OPEN")html+=fitRecapHtml();html+=`<a id="whatsappLink" class="whatsapp" href="https://api.whatsapp.com/send?phone=${KOKETSO_WHATSAPP}&amp;text=${encodeURIComponent(msg)}" rel="noopener noreferrer">${result.outcome==="FIT_OPEN"?"Send to the coach on WhatsApp":"Join the priority list on WhatsApp"}<span class="arrow" aria-hidden="true">↗</span></a><p class="caption">Your message opens in WhatsApp. You choose whether to send it.</p>${result.outcome==="FIT_OPEN"?'<p class="next-title">What happens next</p><ol class="next"><li>You send the message. It’s already written.</li><li>I reply personally between 6am and 8pm.</li><li>If we’re a good fit, we agree your start date.</li></ol>':""}${fallbackHtml()}`;}
  return html+'<button class="restart" type="button" id="restart">Start again</button>';
 }
-// No health- or age-derived result is transmitted: MEDICAL and GUARDIAN share the OTHER counter.
 const COUNTED_OUTCOMES=["FIT_OPEN","FIT_FULL","NOT_READY"];
 let landingCounted=false;
-// Client results (photos and clips shared with the client's WhatsApp yes), shown full width down the page in this order.
-// Order (21 Nov): the two strongest first, then the bigger-body "Aim for Progress" result and the man, so visitors see different people early.
 const RESULTS = [{img:"/start/results/r8.webp"},{img:"/start/results/r1.webp"},{video:"/start/results/r7.mp4",poster:"/start/results/r7.jpg",seq:true},{img:"/start/results/r5.webp"},{video:"/start/results/r4.mp4",poster:"/start/results/r4.jpg"},{img:"/start/results/r9.webp"},{img:"/start/results/r2.webp"},{img:"/start/results/r6.webp"},{img:"/start/results/r3.webp"}];
-// The first screen shows this client (her yes covers the website); she isn't repeated in the results below.
 const HERO_RESULT="/start/results/r1.webp";
-// seq: the clip plays before, then after (one label); otherwise before is on the left, after on the right.
 function setupLanding(root){try{const quiet=matchMedia("(prefers-reduced-motion: reduce)").matches,save=!!(navigator.connection&&navigator.connection.saveData);const vids=[...root.querySelectorAll("video[data-src]")],figs=[...root.querySelectorAll(".v-res")];const sticky=root.querySelector("#vSticky"),hero=root.querySelector(".v-hero"),price=root.querySelector(".v-price");if(!("IntersectionObserver" in window)){if(sticky)sticky.hidden=false;if(!quiet&&!save)vids.forEach(v=>{v.src=v.dataset.src;v.play().catch(()=>{});});return;}if(!quiet)root.classList.add("v-motion");const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}}},{threshold:.2});figs.forEach(f=>io.observe(f));if(!quiet&&!save){const vo=new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting){if(!v.src)v.src=v.dataset.src;v.play().catch(()=>{});}else if(v.src)v.pause();}},{threshold:.4});vids.forEach(v=>vo.observe(v));}if(sticky&&hero){let heroIn=true,priceIn=false;const so=new IntersectionObserver(es=>{for(const e of es){if(e.target===hero)heroIn=e.isIntersecting;else priceIn=e.isIntersecting;}sticky.hidden=heroIn||priceIn;},{threshold:0});so.observe(hero);if(price)so.observe(price);}}catch(e){}}
 function count(step,outcome=""){try{if(step==="landing"){if(landingCounted)return;landingCounted=true;}if(navigator.doNotTrack==="1"||navigator.globalPrivacyControl===true)return;const safe=COUNTED_OUTCOMES.includes(outcome)?outcome:outcome?"OTHER":"";navigator.sendBeacon?.("/api/funnel",JSON.stringify({step,outcome:safe,src:SRC}));}catch{}}
 let answers={},screen="landing",trail=[],advanceTimer=null,fallbackTimer=null;
 const panel=document.getElementById("screen"),back=document.getElementById("back");
-// Anyone who can end up messaging the coach (fit, priority list, or a starter offered "Message the coach") says who they are first.
 function needsAbout(r){return ["FIT_OPEN","FIT_FULL"].includes(r.outcome)||(r.outcome==="STARTER"&&!!r.door);}
 function visit(next){trail.push(screen);screen=next;try{history.pushState({kl:trail.length},"");}catch(e){}draw();}
-// The phone's own back button steps back one screen instead of leaving the site.
 function stepBack(){clearTimeout(advanceTimer);clearTimeout(fallbackTimer);screen=trail.pop()||"landing";draw();}
 window.addEventListener("popstate",()=>{if(screen!=="landing")stepBack();});
 function draw(){clearTimeout(advanceTimer);clearTimeout(fallbackTimer);document.body.dataset.screen=screen;panel.className="screen"+(screen==="landing"?" landing":"");back.hidden=screen==="landing";document.getElementById("progress").hidden=screen==="landing";const qi=QUESTIONS.findIndex(q=>q.key===screen);const countNow=screen==="landing"?0:screen==="outcome"||screen==="about"?QUESTIONS.length+1:qi+1;document.getElementById("progress").setAttribute("aria-valuenow",String(countNow));document.getElementById("progressFill").style.width=`${countNow/(QUESTIONS.length+1)*100}%`;document.getElementById("stepLabel").textContent=screen==="about"?"Almost done":screen==="outcome"?"Your next step":screen==="landing"?"A few honest questions":`Question ${qi+1} of ${QUESTIONS.length}`;
