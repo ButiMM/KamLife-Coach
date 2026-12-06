@@ -1,6 +1,9 @@
 "use strict";
 const P = window.KAMLIFE_PROGRAMMES || {};
 const state = { where: "", days: "" };
+const WHERE = { gym: "At the gym", db: "At home, dumbbells", multi: "At home, multi-gym" };
+function fromHash(h) { const m = /^#?(gym|db|multi)-([234])$/.exec(String(h || "")); return m && P[m[1] + "-" + m[2]] ? { where: m[1], days: m[2] } : null; }
+let linked = false;
 function parse(text) {
   const lines = text.split("\n"); const head = []; const days = []; let cur = null;
   for (const raw of lines) {
@@ -15,6 +18,9 @@ function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.
 function render() {
   const out = document.getElementById("programme"); out.textContent = "";
   for (const g of document.querySelectorAll("[data-group]")) for (const b of g.querySelectorAll("button")) b.setAttribute("aria-pressed", String(state[g.dataset.group] === b.value));
+  const picked = document.getElementById("picked");
+  document.getElementById("choose").hidden = linked; document.getElementById("lead").hidden = linked; picked.hidden = !linked;
+  if (linked) { picked.textContent = ""; picked.appendChild(el("span", "", WHERE[state.where] + " · " + state.days + " days a week")); const c = el("button", "", "Change"); c.type = "button"; c.dataset.change = ""; picked.appendChild(c); }
   if (!state.where || !state.days) { out.appendChild(el("p", "hint", "Choose both and your programme shows here.")); return; }
   const text = P[state.where + "-" + state.days]; if (!text) return;
   const { head, days } = parse(text);
@@ -39,5 +45,14 @@ function render() {
   });
   out.appendChild(el("p", "hint", "Rest or walk on the other days. Send me a ✅ on WhatsApp after every session."));
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-group] button"); if (!b) return; state[b.parentElement.dataset.group] = b.value; render(); });
-render();
+if (typeof document !== "undefined") {
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-change]")) { linked = false; render(); return; }
+    const b = e.target.closest("[data-group] button"); if (!b) return;
+    state[b.parentElement.dataset.group] = b.value;
+    if (state.where && state.days) history.replaceState(null, "", "#" + state.where + "-" + state.days);
+    render();
+  });
+  const go = () => { const f = fromHash(location.hash); if (f) { Object.assign(state, f); linked = true; } render(); };
+  window.addEventListener("hashchange", go); go();
+}

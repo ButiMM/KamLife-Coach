@@ -150,6 +150,15 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   check(`every plan page exercise has a video${noVideo.length ? ` (missing: ${noVideo.slice(0, 3).join("; ")})` : ""}`, noVideo.length === 0);
 }
 
+// 6 Dec: clients had to tap through the plan page every time. A link like /plan/#gym-3 opens their programme straight away, so they pin it in the chat.
+{
+  const w: any = {};
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const fromHash = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn fromHash;")(w);
+  const unlinked = Object.keys(w.KAMLIFE_PROGRAMMES).filter(k => { const f = fromHash("#" + k); return !f || f.where + "-" + f.days !== k; });
+  check(`every programme opens from its own link${unlinked.length ? ` (not: ${unlinked.join(", ")})` : ""}`, unlinked.length === 0 && fromHash("#nonsense") === null);
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {
