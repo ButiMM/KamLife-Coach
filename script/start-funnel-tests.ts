@@ -166,6 +166,8 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
   const noSwap = Object.entries(w.KAMLIFE_PROGRAMMES as Record<string, string>).filter(([, t]) => !/^Swap: .*ANY version of the same move/m.test(t)).map(([k]) => k);
   check(`every programme says any version of the same move counts${noSwap.length ? ` (missing: ${noSwap.join(", ")})` : ""}`, noSwap.length === 0);
+  const noLoad = Object.entries(w.KAMLIFE_PROGRAMMES as Record<string, string>).filter(([, t]) => !/^Effort: .*clean form/m.test(t) || !/^Heavier: .*12 with good form.*weight/m.test(t)).map(([k]) => k);
+  check(`every programme says how to go heavier without losing form${noLoad.length ? ` (missing: ${noLoad.join(", ")})` : ""}`, noLoad.length === 0 && /Effort\|Heavier/.test(readFileSync("client/public/plan/app.js", "utf8")));
   check("the plan page shows the swap rule", /Swap\|/.test(readFileSync("client/public/plan/app.js", "utf8")));
 }
 
