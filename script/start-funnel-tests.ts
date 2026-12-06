@@ -150,13 +150,37 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   check(`every plan page exercise has a video${noVideo.length ? ` (missing: ${noVideo.slice(0, 3).join("; ")})` : ""}`, noVideo.length === 0);
 }
 
-// 6 Dec: clients had to tap through the plan page every time. A link like /plan/#gym-3 opens their programme straight away, so they pin it in the chat.
+// 6 Dec: clients had to tap through the plan page every time, and could switch to any programme. Now only Koketso's link opens a programme, and the page has nothing to switch with.
 {
   const w: any = {};
   new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
   const fromHash = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn fromHash;")(w);
-  const unlinked = Object.keys(w.KAMLIFE_PROGRAMMES).filter(k => { const f = fromHash("#" + k); return !f || f.where + "-" + f.days !== k; });
-  check(`every programme opens from its own link${unlinked.length ? ` (not: ${unlinked.join(", ")})` : ""}`, unlinked.length === 0 && fromHash("#nonsense") === null);
+  const unlinked = Object.keys(w.KAMLIFE_PROGRAMMES).filter(k => fromHash("#" + k) !== k);
+  check(`every programme opens from its own link${unlinked.length ? ` (not: ${unlinked.join(", ")})` : ""}`, unlinked.length === 0 && fromHash("#nonsense") === null && fromHash("") === null);
+  check("a client can't switch programmes on the plan page", !/data-group|data-change|<button/.test(readFileSync("client/public/plan/index.html", "utf8") + readFileSync("client/public/plan/app.js", "utf8")));
+}
+
+// 6 Dec: clients stalled when their gym lacked a machine. Every programme tells them any version of the move counts.
+{
+  const w: any = {};
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const noSwap = Object.entries(w.KAMLIFE_PROGRAMMES as Record<string, string>).filter(([, t]) => !/^Swap: .*ANY version of the same move/m.test(t)).map(([k]) => k);
+  check(`every programme says any version of the same move counts${noSwap.length ? ` (missing: ${noSwap.join(", ")})` : ""}`, noSwap.length === 0);
+  const noLoad = Object.entries(w.KAMLIFE_PROGRAMMES as Record<string, string>).filter(([, t]) => !/^Effort: .*clean form/m.test(t) || !/^Heavier: .*12 with good form.*weight/m.test(t)).map(([k]) => k);
+  check(`every programme says how to go heavier without losing form${noLoad.length ? ` (missing: ${noLoad.join(", ")})` : ""}`, noLoad.length === 0 && /Effort\|Heavier/.test(readFileSync("client/public/plan/app.js", "utf8")));
+  check("the plan page shows the swap rule", /Swap\|/.test(readFileSync("client/public/plan/app.js", "utf8")));
+}
+
+// 6 Dec (founder): the women's gym 3-day trains back, shoulders and arms every session, chest twice (a press and a fly),
+// calves never on the seated calf machine, and both leg curls and leg extensions.
+{
+  const w: any = {};
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const t: string = w.KAMLIFE_PROGRAMMES["gym-3-f"] || "";
+  const days = t.split("✅ DAY").slice(1).map(d => d.split("\n").filter(l => /^\d️⃣/u.test(l)).join(" | "));
+  const each = days.length === 3 && days.every(d => /Row|Pulldown/.test(d) && /Lateral|Shoulder Press|Rear Delt/.test(d) && /Biceps|Triceps/.test(d));
+  check("women's gym 3-day: back, shoulders and arms every session; chest press and fly; leg curl and extension; no seated calf machine",
+    each && /Chest Press/.test(t) && /Pec Deck/.test(t) && /Leg Curl/.test(t) && /Leg Extension/.test(t) && !/Seated Calf/.test(t) && !/6–10/.test(t));
 }
 
 // 6 Dec: clients stalled when their gym lacked a machine. Every programme tells them any version of the move counts.
@@ -181,7 +205,7 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
 {
   const w: any = {};
   new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
-  const M: [RegExp, string[]][] = [[/Chest Press|Floor Press/, ["chest", "triceps"]], [/Pec|Fly/, ["chest"]], [/Upright Row/, ["shoulders"]],
+  const M: [RegExp, string[]][] = [[/Chest Press|Floor Press/, ["chest", "triceps"]], [/Rear Delt/, ["shoulders", "back"]], [/Pec|(?<!Delt )Fly/, ["chest"]], [/Upright Row/, ["shoulders"]],
     [/Pulldown|(?<!Upright )Row/, ["back", "biceps"]], [/Shoulder Press/, ["shoulders", "triceps"]], [/Lateral/, ["shoulders"]], [/Triceps/, ["triceps"]],
     [/Biceps/, ["biceps"]], [/Leg Press|Hack|Goblet|Bulgarian|Lunge/, ["quads", "glutes"]], [/Leg Extension/, ["quads"]],
     [/Romanian|Hip Thrust|Pull Through/, ["hamstrings", "glutes"]], [/Leg Curl/, ["hamstrings"]], [/Calf/, ["calves"]]];
