@@ -43,15 +43,19 @@ h1{font:400 clamp(48px,13vw,66px)/.98 var(--serif)!important;letter-spacing:-.01
 .day h2{font:400 30px/1.05 var(--serif)!important;letter-spacing:0!important;margin-bottom:14px}
 .watch{color:var(--orange);border-color:var(--orange)}
 .walk{color:var(--navy)}
+.picked{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 6px;font-weight:700;font-size:16px}.picked button{font:600 14px Archivo,sans-serif;color:var(--muted);background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 </head>
 <body>
 <header><div><span class="logo">Kam<b>Life</b></span></div></header>
 <main>
 <h1>Your programme</h1>
-<p class="lead">Two taps. Then save this page, it's your programme.</p>
+<p class="lead" id="lead">Two taps. Then save this page, it's your programme.</p>
+<p class="picked" id="picked" hidden></p>
+<div id="choose">
 <div class="q"><p>I train</p><div data-group="where"><button type="button" value="gym">At the gym</button><button type="button" value="db">At home, dumbbells</button><button type="button" value="multi">At home, multi-gym</button></div></div>
 <div class="q"><p>Days a week</p><div data-group="days"><button type="button" value="2">2</button><button type="button" value="3">3</button><button type="button" value="4">4</button></div></div>
+</div>
 <div id="programme" aria-live="polite"></div>
 </main>
 <footer>KamLife is fitness coaching, not medical advice. If you have an injury or a health condition, check with your treating professional first, and stop if an exercise causes pain.</footer>
