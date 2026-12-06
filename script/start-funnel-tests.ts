@@ -159,6 +159,15 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   check(`every programme opens from its own link${unlinked.length ? ` (not: ${unlinked.join(", ")})` : ""}`, unlinked.length === 0 && fromHash("#nonsense") === null);
 }
 
+// 6 Dec: clients stalled when their gym lacked a machine. Every programme tells them any version of the move counts.
+{
+  const w: any = {};
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const noSwap = Object.entries(w.KAMLIFE_PROGRAMMES as Record<string, string>).filter(([, t]) => !/^Swap: .*ANY version of the same move/m.test(t)).map(([k]) => k);
+  check(`every programme says any version of the same move counts${noSwap.length ? ` (missing: ${noSwap.join(", ")})` : ""}`, noSwap.length === 0);
+  check("the plan page shows the swap rule", /Swap\|/.test(readFileSync("client/public/plan/app.js", "utf8")));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {
