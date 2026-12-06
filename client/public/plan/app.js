@@ -24,7 +24,7 @@ function render() {
   if (!state.where || !state.days) { out.appendChild(el("p", "hint", "Choose both and your programme shows here.")); return; }
   const text = P[state.where + "-" + state.days]; if (!text) return;
   const { head, days } = parse(text);
-  const rules = head.filter(l => /^(Sets|Reps|Rest|Cardio|When|Days)/.test(l));
+  const rules = head.filter(l => /^(Sets|Reps|Rest|Cardio|When|Swap|Days)/.test(l));
   const box = el("div", "rules"); for (const r of rules) box.appendChild(el("p", "", r)); out.appendChild(box);
   days.forEach((d, i) => {
     const card = el("section", "day"); card.appendChild(el("h2", "", "Day " + (i + 1) + " · " + d.title.replace(/^DAY \d+\s*[–-]\s*/, "")));
