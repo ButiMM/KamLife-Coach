@@ -32,7 +32,7 @@ function render(key) {
     for (const l of d.lines) {
       if (!l.trim()) continue;
       if (/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(l.trim())) { if (item) { const a = el("a", "watch", "▶ Watch how"); a.href = l.trim(); a.rel = "noopener noreferrer"; a.target = "_blank"; item.appendChild(a); } continue; }
-      if (/^🚶/.test(l)) { card.appendChild(el("p", "walk", "🚶 30 min walk")); continue; }
+      if (/^🚶/.test(l)) { card.appendChild(el("p", "walk", l.trim())); continue; }
       const m = l.match(/^(?:\d️⃣|[0-9]️?⃣)\s*(.*)$/u);
       if (m) {
         const parts = m[1].split("→"); item = el("div", "ex"); item.appendChild(el("strong", "", parts[0].trim()));
@@ -40,7 +40,6 @@ function render(key) {
       }
       if (/^→/.test(l) && item) { item.appendChild(el("span", "sets", l.replace(/^→\s*/, ""))); continue; }
     }
-    if (!card.querySelector(".walk")) card.appendChild(el("p", "walk", "🚶 30 min walk"));
     out.appendChild(card);
   });
   out.appendChild(el("p", "hint", "Rest or walk on the other days. Send me a ✅ on WhatsApp after every session."));

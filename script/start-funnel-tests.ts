@@ -192,6 +192,15 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   check("the plan page shows the swap rule", /Swap\|/.test(readFileSync("client/public/plan/app.js", "utf8")));
 }
 
+// 6 Dec (founder): gym cardio is a 30 min incline walk on the treadmill after every session, shown on every gym day.
+{
+  const w: any = {};
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const gym = Object.entries(w.KAMLIFE_PROGRAMMES as Record<string, string>).filter(([k]) => k.startsWith("gym-"));
+  const bad = gym.filter(([, t]) => !/^Cardio: 30 min incline walk on the treadmill/m.test(t) || t.split("✅ DAY").slice(1).some(d => !d.includes("🚶 30 min incline walk on the treadmill"))).map(([k]) => k);
+  check(`every gym day ends with a 30 min incline treadmill walk${bad.length ? ` (not: ${bad.join(", ")})` : ""}`, gym.length > 0 && bad.length === 0 && !/"🚶 30 min walk"\)/.test(readFileSync("client/public/plan/app.js", "utf8")));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {
