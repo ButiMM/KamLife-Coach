@@ -1,9 +1,6 @@
 "use strict";
 const P = window.KAMLIFE_PROGRAMMES || {};
-const state = { where: "", days: "" };
-const WHERE = { gym: "At the gym", db: "At home, dumbbells", multi: "At home, multi-gym" };
-function fromHash(h) { const m = /^#?(gym|db|multi)-([234])$/.exec(String(h || "")); return m && P[m[1] + "-" + m[2]] ? { where: m[1], days: m[2] } : null; }
-let linked = false;
+function fromHash(h) { const m = /^#?((?:gym|db|multi)-[234](?:-[mf])?)$/.exec(String(h || "")); return m && P[m[1]] ? m[1] : null; }
 function parse(text) {
   const lines = text.split("\n"); const head = []; const days = []; let cur = null;
   for (const raw of lines) {
@@ -15,16 +12,19 @@ function parse(text) {
   return { head, days };
 }
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-function render() {
+function render(key) {
   const out = document.getElementById("programme"); out.textContent = "";
-  for (const g of document.querySelectorAll("[data-group]")) for (const b of g.querySelectorAll("button")) b.setAttribute("aria-pressed", String(state[g.dataset.group] === b.value));
-  const picked = document.getElementById("picked");
-  document.getElementById("choose").hidden = linked; document.getElementById("lead").hidden = linked; picked.hidden = !linked;
-  if (linked) { picked.textContent = ""; picked.appendChild(el("span", "", WHERE[state.where] + " · " + state.days + " days a week")); const c = el("button", "", "Change"); c.type = "button"; c.dataset.change = ""; picked.appendChild(c); }
-  if (!state.where || !state.days) { out.appendChild(el("p", "hint", "Choose both and your programme shows here.")); return; }
-  const text = P[state.where + "-" + state.days]; if (!text) return;
+  const picked = document.getElementById("picked"), lead = document.getElementById("lead");
+  if (!key) {
+    picked.hidden = true;
+    lead.textContent = location.hash ? "This link has changed. Message Koketso on WhatsApp for your new one 👌" : "Your programme link comes from Koketso on WhatsApp 👌";
+    return;
+  }
+  const text = P[key];
   const { head, days } = parse(text);
-  const rules = head.filter(l => /^(Sets|Reps|Rest|Cardio|When|Swap|Days)/.test(l));
+  const what = head.find(l => /^\d days:/.test(l)); picked.hidden = !what; picked.textContent = what ? what.replace(/^(\d) days: /, "$1 days · ") : "";
+  lead.textContent = "Pin this link in our chat. Tap ▶ Watch how for the video of every exercise.";
+  const rules = head.filter(l => /^(Focus|Sets|Reps|Rest|Cardio|When|Swap|Days)/.test(l));
   const box = el("div", "rules"); for (const r of rules) box.appendChild(el("p", "", r)); out.appendChild(box);
   days.forEach((d, i) => {
     const card = el("section", "day"); card.appendChild(el("h2", "", "Day " + (i + 1) + " · " + d.title.replace(/^DAY \d+\s*[–-]\s*/, "")));
@@ -46,13 +46,6 @@ function render() {
   out.appendChild(el("p", "hint", "Rest or walk on the other days. Send me a ✅ on WhatsApp after every session."));
 }
 if (typeof document !== "undefined") {
-  document.addEventListener("click", e => {
-    if (e.target.closest("[data-change]")) { linked = false; render(); return; }
-    const b = e.target.closest("[data-group] button"); if (!b) return;
-    state[b.parentElement.dataset.group] = b.value;
-    if (state.where && state.days) history.replaceState(null, "", "#" + state.where + "-" + state.days);
-    render();
-  });
-  const go = () => { const f = fromHash(location.hash); if (f) { Object.assign(state, f); linked = true; } render(); };
+  const go = () => render(fromHash(location.hash));
   window.addEventListener("hashchange", go); go();
 }

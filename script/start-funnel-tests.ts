@@ -150,13 +150,14 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   check(`every plan page exercise has a video${noVideo.length ? ` (missing: ${noVideo.slice(0, 3).join("; ")})` : ""}`, noVideo.length === 0);
 }
 
-// 6 Dec: clients had to tap through the plan page every time. A link like /plan/#gym-3 opens their programme straight away, so they pin it in the chat.
+// 6 Dec: clients had to tap through the plan page every time, and could switch to any programme. Now only Koketso's link opens a programme, and the page has nothing to switch with.
 {
   const w: any = {};
   new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
   const fromHash = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn fromHash;")(w);
-  const unlinked = Object.keys(w.KAMLIFE_PROGRAMMES).filter(k => { const f = fromHash("#" + k); return !f || f.where + "-" + f.days !== k; });
-  check(`every programme opens from its own link${unlinked.length ? ` (not: ${unlinked.join(", ")})` : ""}`, unlinked.length === 0 && fromHash("#nonsense") === null);
+  const unlinked = Object.keys(w.KAMLIFE_PROGRAMMES).filter(k => fromHash("#" + k) !== k);
+  check(`every programme opens from its own link${unlinked.length ? ` (not: ${unlinked.join(", ")})` : ""}`, unlinked.length === 0 && fromHash("#nonsense") === null && fromHash("") === null);
+  check("a client can't switch programmes on the plan page", !/data-group|data-change|<button/.test(readFileSync("client/public/plan/index.html", "utf8") + readFileSync("client/public/plan/app.js", "utf8")));
 }
 
 // 6 Dec: clients stalled when their gym lacked a machine. Every programme tells them any version of the move counts.
@@ -166,6 +167,26 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   const noSwap = Object.entries(w.KAMLIFE_PROGRAMMES as Record<string, string>).filter(([, t]) => !/^Swap: .*ANY version of the same move/m.test(t)).map(([k]) => k);
   check(`every programme says any version of the same move counts${noSwap.length ? ` (missing: ${noSwap.join(", ")})` : ""}`, noSwap.length === 0);
   check("the plan page shows the swap rule", /Swap\|/.test(readFileSync("client/public/plan/app.js", "utf8")));
+}
+
+// 6 Dec (founder): 3-day programmes come in a men's and a women's version, 7 exercises a day, at least 3 upper and 3 lower every day.
+// Men start with upper body, women with legs and glutes.
+{
+  const w: any = {};
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const LOWER = /Leg|Hack|Squat|Lunge|Romanian|Hip Thrust|Pull Through|Calf|Abduction|Kickback/;
+  const bad: string[] = [];
+  for (const setup of ["gym", "multi", "db"]) for (const sex of ["m", "f"]) {
+    const key = `${setup}-3-${sex}`, text = w.KAMLIFE_PROGRAMMES[key];
+    if (!text) { bad.push(`${key} missing`); continue; }
+    text.split("✅ DAY").slice(1).forEach((d: string, i: number) => {
+      const ex = d.split("\n").filter(l => /^\d️⃣/u.test(l)).map(l => l.replace(/^\d️⃣\s*/u, ""));
+      const lower = ex.filter(e => LOWER.test(e)).length;
+      if (ex.length !== 7 || lower < 3 || ex.length - lower < 3) bad.push(`${key} day ${i + 1}: ${ex.length} exercises, ${lower} lower`);
+      if (LOWER.test(ex[0]) !== (sex === "f")) bad.push(`${key} day ${i + 1} starts with ${ex[0]}`);
+    });
+  }
+  check(`3-day programmes: men and women, 7 exercises a day, 3+ upper and 3+ lower${bad.length ? ` (${bad.slice(0, 3).join("; ")})` : ""}`, bad.length === 0);
 }
 
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
@@ -188,18 +209,18 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   const NEED = ["chest", "back", "shoulders", "triceps", "biceps", "quads", "hamstrings", "glutes", "calves"];
   const short: string[] = [];
   const P = w.KAMLIFE_PROGRAMMES as Record<string, string>;
-  for (const setup of ["gym", "multi", "db"]) for (const days of [2, 3, 4]) {
-    const text = P[`${setup}-${days}`];
-    if (!text) { short.push(`${setup}-${days} missing`); continue; }
+  for (const setup of ["gym", "multi", "db"]) for (const days of [2, 3, 4]) if (!Object.keys(P).some(k => k.startsWith(`${setup}-${days}`))) short.push(`${setup}-${days} missing`);
+  for (const [key, text] of Object.entries(P)) {
+    const days = Number(key.split("-")[1]);
     const dayBlocks = text.split("✅ DAY").slice(1);
-    if (dayBlocks.length !== days) short.push(`${setup}-${days} has ${dayBlocks.length} days`);
+    if (dayBlocks.length !== days) short.push(`${key} has ${dayBlocks.length} days`);
     const n: Record<string, number> = Object.fromEntries(NEED.map(m => [m, 0]));
     for (const d of dayBlocks) {
       const hit = new Set<string>();
       for (const ex of d.split("\n").filter(l => /^\d️⃣/u.test(l))) for (const [re, ms] of M) if (re.test(ex)) ms.forEach(m => hit.add(m));
       hit.forEach(m => n[m]++);
     }
-    for (const m of NEED) if (n[m] < 2) short.push(`${setup}-${days}: ${m} on ${n[m]} day(s)`);
+    for (const m of NEED) if (n[m] < 2) short.push(`${key}: ${m} on ${n[m]} day(s)`);
   }
   check(`every programme trains every muscle at least twice a week${short.length ? ` (${short.slice(0, 4).join("; ")})` : ""}`, short.length === 0);
 }

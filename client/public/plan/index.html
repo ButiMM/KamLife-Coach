@@ -16,10 +16,6 @@ header{background:var(--navy);color:#fff;padding:22px 20px}header div{max-width:
 main{max-width:640px;margin:0 auto;padding:28px 20px 56px}
 h1{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-stretch:122%;font-size:38px;line-height:1;letter-spacing:-.03em;margin:0 0 10px;text-wrap:balance}
 .lead{color:var(--muted);margin:0 0 26px}
-.q{margin:0 0 20px}.q p{font-size:15px;font-weight:700;color:var(--navy);margin:0 0 10px}
-[data-group]{display:flex;flex-wrap:wrap;gap:8px}
-[data-group] button{font:600 15px Archivo,sans-serif;color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:11px 18px;cursor:pointer}
-[data-group] button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 button:focus-visible,a:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .hint{color:var(--muted);font-size:14px;margin:24px 0 0}
 .rules{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:28px 0 16px}.rules p{margin:0;font-size:14px;line-height:1.8}
@@ -36,26 +32,20 @@ header{background:var(--night)}
 .logo{font-weight:800;font-size:22px;letter-spacing:-.045em}
 h1{font:400 clamp(48px,13vw,66px)/.98 var(--serif)!important;letter-spacing:-.01em!important}
 .lead{font-size:17px}
-[data-group] button{background:#fff;border-color:#fff;box-shadow:0 1px 0 #d9d3c9}
-[data-group] button[aria-pressed=true]{background:var(--navy);border-color:var(--navy)}
 .rules{background:var(--navy);border:0;border-radius:20px;color:#dfe5ef;padding:18px 20px}
 .day{border:0;border-radius:22px;box-shadow:0 18px 40px -28px rgba(15,27,51,.5);padding:22px 20px}
 .day h2{font:400 30px/1.05 var(--serif)!important;letter-spacing:0!important;margin-bottom:14px}
 .watch{color:var(--orange);border-color:var(--orange)}
 .walk{color:var(--navy)}
-.picked{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 6px;font-weight:700;font-size:16px}.picked button{font:600 14px Archivo,sans-serif;color:var(--muted);background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.picked{margin:0 0 6px;font-weight:700;font-size:16px}
 </style>
 </head>
 <body>
 <header><div><span class="logo">Kam<b>Life</b></span></div></header>
 <main>
 <h1>Your programme</h1>
-<p class="lead" id="lead">Two taps. Then save this page, it's your programme.</p>
+<p class="lead" id="lead"></p>
 <p class="picked" id="picked" hidden></p>
-<div id="choose">
-<div class="q"><p>I train</p><div data-group="where"><button type="button" value="gym">At the gym</button><button type="button" value="db">At home, dumbbells</button><button type="button" value="multi">At home, multi-gym</button></div></div>
-<div class="q"><p>Days a week</p><div data-group="days"><button type="button" value="2">2</button><button type="button" value="3">3</button><button type="button" value="4">4</button></div></div>
-</div>
 <div id="programme" aria-live="polite"></div>
 </main>
 <footer>KamLife is fitness coaching, not medical advice. If you have an injury or a health condition, check with your treating professional first, and stop if an exercise causes pain.</footer>
