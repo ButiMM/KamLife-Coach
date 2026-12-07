@@ -201,6 +201,16 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   check(`every gym day ends with a 30 min incline treadmill walk${bad.length ? ` (not: ${bad.join(", ")})` : ""}`, gym.length > 0 && bad.length === 0 && !/"🚶 30 min walk"\)/.test(readFileSync("client/public/plan/app.js", "utf8")));
 }
 
+// 7 Dec (founder): December is 3 days for everyone. Women at home with dumbbells get their own 3-day: back, shoulders and arms every session.
+{
+  const w: any = {};
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const t: string = w.KAMLIFE_PROGRAMMES["db-3-f"] || "";
+  const days = t.split("✅ DAY").slice(1).map(d => d.split("\n").filter(l => /^\d️⃣/u.test(l)).join(" | "));
+  check("women's home dumbbell 3-day: 7 exercises, back, shoulders and arms every session",
+    days.length === 3 && days.every(d => d.split(" | ").length === 7 && /Row/.test(d) && /Lateral|Shoulder Press|Rear Delt/.test(d) && /Biceps|Triceps/.test(d)));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {
