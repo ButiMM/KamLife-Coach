@@ -1,0 +1,91 @@
+import express, { type Express } from "express";
+import fs from "fs";
+import path from "path";
+import OpenAI from "openai";
+import { sql } from "drizzle-orm";
+import { db } from "../db";
+import { metered } from "../gpt";
+import { MODEL } from "../ai-offline";
+import { codesFromClientsJs, weekSummary, cleanPhotoRead, type LogRow } from "../my-kamlife-core";
+
+const openai = metered(new OpenAI({ apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY || process.env.OPENAI_API_KEY || "sk-missing-key" }), "my-kamlife");
+
+let cache = { at: 0, codes: new Set<string>() };
+function knownCodes(): Set<string> {
+  if (Date.now() - cache.at < 60_000) return cache.codes;
+  for (const p of [path.resolve(__dirname, "public", "plan", "clients.js"), path.resolve(process.cwd(), "client", "public", "plan", "clients.js")]) {
+    try { cache = { at: Date.now(), codes: codesFromClientsJs(fs.readFileSync(p, "utf8")) }; return cache.codes; } catch {}
+  }
+  return cache.codes;
+}
+
+const perDay = new Map<string, number>();
+function allow(code: string, kind: string, max: number): boolean {
+  const k = `${code}|${kind}|${new Date().toISOString().slice(0, 10)}`;
+  const n = (perDay.get(k) || 0) + 1; perDay.set(k, n);
+  if (perDay.size > 20_000) perDay.clear();
+  return n <= max;
+}
+
+const todaySA = () => new Date(Date.now() + 2 * 3_600_000).toISOString().slice(0, 10);
+
+async function save(code: string, kind: string, num: number | null, info: any = null) {
+  await db.execute(sql`INSERT INTO my_logs (code, day, kind, num, info) VALUES (${code}, ${todaySA()}::date, ${kind}, ${num}, ${info ? JSON.stringify(info) : null}::jsonb)`);
+}
+
+async function consented(code: string) {
+  const r: any = await db.execute(sql`SELECT 1 FROM my_logs WHERE code = ${code} AND kind = 'consent' LIMIT 1`);
+  return (r.rows ?? r).length > 0;
+}
+
+const PHOTO_PROMPT = `You read one photo a South African fitness-coaching client logged. Reply with JSON only:
+{"type":"food"|"steps"|"scale"|"other","steps":number|null,"weight":number|null,"food":"what is on the plate, plain SA words","protein":true|false,"veg":true|false,"tip":"one short kind tip, or empty"}
+- steps: a phone or watch screenshot with today's step count; give that number.
+- scale: a bathroom scale; give the kg shown.
+- food: a meal, snack or drink. protein = a palm of meat, chicken, fish, eggs, beans, maas or similar is there. veg = vegetables or salad are there. tip: one line in portions, never calories, never shaming (e.g. "Add an egg or two for protein", "Half the plate veg next time"). Empty when the plate is good.`;
+
+export function registerMyKamlifeRoutes(app: Express) {
+  const valid = (code: string) => /^[a-z0-9]{6,12}$/.test(code) && knownCodes().has(code);
+
+  app.get("/api/my/:code", async (req, res) => {
+    const code = String(req.params.code);
+    if (!valid(code)) return res.status(404).json({ error: "unknown" });
+    try {
+      const r: any = await db.execute(sql`SELECT to_char(day, 'YYYY-MM-DD') AS day, kind, num, info FROM my_logs WHERE code = ${code} AND (day >= (NOW() AT TIME ZONE 'Africa/Johannesburg')::date - 6 OR kind IN ('consent','weight')) ORDER BY created_at`);
+      const rows: LogRow[] = (r.rows ?? r).map((x: any) => ({ day: x.day, kind: x.kind, num: x.num == null ? null : Number(x.num), info: x.info }));
+      res.json(weekSummary(rows, todaySA()));
+    } catch (e: any) { console.error("[MY]", e?.message); res.status(500).json({ error: "failed" }); }
+  });
+
+  app.post("/api/my/:code/log", async (req, res) => {
+    const code = String(req.params.code), kind = String(req.body?.kind || "");
+    if (!valid(code)) return res.status(404).json({ error: "unknown" });
+    if (!["consent", "steps", "weight", "trained"].includes(kind)) return res.status(400).json({ error: "kind" });
+    if (!allow(code, kind, 30)) return res.status(429).json({ error: "slow down" });
+    if (kind !== "consent" && !(await consented(code))) return res.status(403).json({ error: "consent" });
+    const n = Number(req.body?.value);
+    if (kind === "steps" && !(n > 0 && n < 100_000)) return res.status(400).json({ error: "steps" });
+    if (kind === "weight" && !(n > 25 && n < 300)) return res.status(400).json({ error: "weight" });
+    try { await save(code, kind, kind === "steps" ? Math.round(n) : kind === "weight" ? Math.round(n * 10) / 10 : null); res.json({ ok: true }); }
+    catch (e: any) { console.error("[MY]", e?.message); res.status(500).json({ error: "failed" }); }
+  });
+
+  app.post("/api/my/:code/photo", express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "3mb" }), async (req, res) => {
+    const code = String(req.params.code);
+    if (!valid(code)) return res.status(404).json({ error: "unknown" });
+    if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: "image" });
+    if (!allow(code, "photo", 15)) return res.status(429).json({ error: "slow down" });
+    if (!(await consented(code))) return res.status(403).json({ error: "consent" });
+    try {
+      const r = await openai.chat.completions.create({
+        model: MODEL.visionLight, max_tokens: 200, temperature: 0, response_format: { type: "json_object" },
+        messages: [{ role: "system", content: PHOTO_PROMPT }, { role: "user", content: [{ type: "image_url", image_url: { url: `data:${req.headers["content-type"]};base64,${req.body.toString("base64")}`, detail: "low" } }] }],
+      });
+      const read = cleanPhotoRead(JSON.parse(r.choices[0]?.message?.content || "{}"));
+      if (read.type === "steps" && read.steps) await save(code, "steps", read.steps);
+      else if (read.type === "scale" && read.weight) await save(code, "weight", read.weight);
+      else if (read.type === "food") await save(code, "meal", null, { food: read.food, protein: read.protein, veg: read.veg, tip: read.tip, at: new Date().toISOString() });
+      res.json(read);
+    } catch (e: any) { console.error("[MY photo]", e?.message); res.status(502).json({ error: "couldn't read" }); }
+  });
+}

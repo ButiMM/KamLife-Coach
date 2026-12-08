@@ -972,6 +972,8 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
   registerVoiceBroadcastRoutes(app);
   registerHealthSyncRoutes(app);
   registerWorkoutViewerRoutes(app);
+  const { registerMyKamlifeRoutes } = await import("./routes/my-kamlife");
+  registerMyKamlifeRoutes(app);
 
   // Routes now in server/routes/*.ts:
   //   routes/auth.ts      — /api/auth/login
