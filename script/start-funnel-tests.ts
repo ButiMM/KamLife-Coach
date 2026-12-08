@@ -207,8 +207,8 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
   const t: string = w.KAMLIFE_PROGRAMMES["db-3-f"] || "";
   const days = t.split("✅ DAY").slice(1).map(d => d.split("\n").filter(l => /^\d️⃣/u.test(l)).join(" | "));
-  check("women's home dumbbell 3-day: 7 exercises, back, shoulders and arms every session",
-    days.length === 3 && days.every(d => d.split(" | ").length === 7 && /Row/.test(d) && /Lateral|Shoulder Press|Rear Delt/.test(d) && /Biceps|Triceps/.test(d)));
+  check("December home dumbbell 3-day: 7 exercises, back, shoulders and arms every session",
+    days.length === 3 && days.every(d => d.split(" | ").length === 7 && /Row/.test(d) && /Lateral|Shoulder Press|Rear Delt/.test(d) && /Curl|Triceps/.test(d)));
 }
 
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
