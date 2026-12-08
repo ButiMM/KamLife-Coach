@@ -1,6 +1,17 @@
 "use strict";
 const P = window.KAMLIFE_PROGRAMMES || {};
-function fromHash(h) { const m = /^#?((?:gym|db|multi)-[234](?:-[mf])?)$/.exec(String(h || "")); return m && P[m[1]] ? m[1] : null; }
+const C = window.KAMLIFE_CLIENTS || {};
+function forDate(key, now) {
+  const m = /^(gym|db|multi)-([234])(?:-([mf]))?$/.exec(key || ""); if (!m) return null;
+  if (now.getMonth() !== 11 || m[2] === "3") return key;
+  const three = m[3] && P[m[1] + "-3-" + m[3]] ? m[1] + "-3-" + m[3] : m[1] + "-3";
+  return P[three] ? three : key;
+}
+function fromHash(h, now) {
+  const s = String(h || ""), k = /^#?k-([a-z0-9]{6,12})$/.exec(s);
+  if (k) { const c = C[k[1]]; const key = c && forDate(c.p, now || new Date()); return key && P[key] ? key : null; }
+  const m = /^#?((?:gym|db|multi)-[234](?:-[mf])?)$/.exec(s); return m && P[m[1]] ? m[1] : null;
+}
 function parse(text) {
   const lines = text.split("\n"); const head = []; const days = []; let cur = null;
   for (const raw of lines) {
