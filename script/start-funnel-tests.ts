@@ -225,7 +225,7 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
 
 // 8 Dec (founder): a client logs steps, plates and weigh-ins on her own link, and it builds her week and food tips.
 {
-  const core = await import("../server/my-kamlife-core");
+  const core = await import("../server/workout-viewer");
   const codes = core.codesFromClientsJs('window.KAMLIFE_CLIENTS = {\n "ab12cd34": { "p": "gym-3-f" }\n};');
   const rows = [
     { day: "2026-12-08", kind: "consent", num: null, info: null },
