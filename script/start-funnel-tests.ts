@@ -211,6 +211,18 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
     days.length === 3 && days.every(d => d.split(" | ").length === 7 && /Row/.test(d) && /Lateral|Shoulder Press|Rear Delt/.test(d) && /Curl|Triceps/.test(d)));
 }
 
+// 8 Dec (founder): every client gets her own link. It opens the programme he set for her, switches to 3 days in December
+// and back in January by itself, and only changes for her when he changes her programme.
+{
+  const w: any = { KAMLIFE_CLIENTS: { t3st4me: { p: "gym-4" }, w0m3n9: { p: "db-4" } } };
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const fromHash = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn fromHash;")(w);
+  const dec = new Date("2026-12-10T10:00:00"), jan = new Date("2027-01-12T10:00:00");
+  const ok = fromHash("#k-t3st4me", dec) === "gym-3" && fromHash("#k-t3st4me", jan) === "gym-4" && fromHash("#k-w0m3n9", dec) === "db-3" && fromHash("#k-nobody1", dec) === null
+    && /clients\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && !/[0-9]{9,}|[A-Z][a-z]+ [A-Z][a-z]+/.test(readFileSync("client/public/plan/clients.js", "utf8").replace(/^\/\/.*$/m, ""));
+  check("a client's own link opens her programme, 3 days in December, back in January, no names in the file", ok);
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {

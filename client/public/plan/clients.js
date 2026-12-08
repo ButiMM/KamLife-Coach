@@ -1,0 +1,2 @@
+window.KAMLIFE_CLIENTS = {
+};
