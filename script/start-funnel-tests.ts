@@ -223,6 +223,23 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   check("a client's own link opens her programme, 3 days in December, back in January, no names in the file", ok);
 }
 
+// 8 Dec (founder): a client logs steps, plates and weigh-ins on her own link, and it builds her week and food tips.
+{
+  const core = await import("../server/workout-viewer");
+  const codes = core.codesFromClientsJs('window.KAMLIFE_CLIENTS = {\n "ab12cd34": { "p": "gym-3-f" }\n};');
+  const rows = [
+    { day: "2026-12-08", kind: "consent", num: null, info: null },
+    { day: "2026-12-07", kind: "steps", num: 8000, info: null }, { day: "2026-12-08", kind: "steps", num: 10000, info: null },
+    { day: "2026-12-08", kind: "trained", num: null, info: null }, { day: "2026-12-06", kind: "weight", num: 82.4, info: null },
+    ...[1, 2, 3].map(i => ({ day: "2026-12-0" + (5 + i), kind: "meal", num: null, info: { food: "pap", protein: false, veg: false } })),
+  ];
+  const w = core.weekSummary(rows as any, "2026-12-08");
+  const read = core.cleanPhotoRead({ type: "steps", steps: "12345.6" });
+  check("her link sums up her week and gives food tips from her real plates",
+    codes.has("ab12cd34") && w.consent && w.avgSteps === 9000 && w.sessions === 1 && w.weights[0].kg === 82.4 && w.tips.length === 2 && read.steps === 12346
+    && core.cleanPhotoRead({ type: "scale", weight: 900 }).weight === null && /my\.js/.test(readFileSync("client/public/plan/index.html", "utf8")));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {
