@@ -240,6 +240,17 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
     && core.cleanPhotoRead({ type: "scale", weight: 900 }).weight === null && /my\.js/.test(readFileSync("client/public/plan/index.html", "utf8")));
 }
 
+// 8 Dec (founder): a client asked for a plan from the food she already eats. Her own link shows her food plan above her training,
+// and the plan file carries no names or numbers.
+{
+  const food = readFileSync("client/public/plan/food.js", "utf8"), w: any = {};
+  new Function("window", food)(w); new Function("window", readFileSync("client/public/plan/clients.js", "utf8"))(w);
+  const plans = Object.entries(w.KAMLIFE_FOOD || {}) as [string, any][];
+  check("a client's own link shows her food plan from the food she eats, with no names in the file",
+    plans.length > 0 && plans.every(([c, f]) => w.KAMLIFE_CLIENTS[c] && f.dinners.length >= 5 && f.shop.length > 0 && f.week.length === 7)
+    && /food\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && !/[0-9]{9,}|Claudia/i.test(food) && !/\/log"|\/photo"/.test(readFileSync("client/public/plan/my.js", "utf8")));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {
