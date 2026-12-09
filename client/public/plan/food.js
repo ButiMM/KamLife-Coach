@@ -1,23 +1,32 @@
 window.KAMLIFE_FOOD = {
   "3twc91j9": {
-    lead: "Built from the food YOU already eat. Nothing fancy, nothing new to learn 👌",
+    lead: "Everything here comes from what YOU told me you eat and cook 👌",
+    note: "These are SUGGESTIONS, not rules. Swap anything for food you like better, just keep the plate: protein, a little carbs, lots of veg. Not sure about something? Ask me on WhatsApp.",
+    heard: [
+      "You cook rice, pasta, phutu, mince, chicken stew and pilchards, and like repeating the same meal",
+      "Takeaway burger & chips most nights this week, because cooking after a long day is a lot",
+      "Dinner as late as 11pm",
+      "Breakfast is already good: oats, Weetbix, yogurt & blueberries",
+      "Snacks: popcorn, cashews, biscuits. Drinks: juice, Sprite, hot chocolate",
+      "Your Friday steps were double your Thursday. Moving more is working 👏"
+    ],
     big3: [
       ["Dinner by 8pm", "Burgers at 11pm are what's holding you back, not the food you cook."],
-      ["Burger & chips ONCE a week", "Pick your night. The other nights, one of your 5 dinners below."],
+      ["Takeaway ONCE a week", "You pick the night. The other nights, one of YOUR dinners below."],
       ["Sprite and juice out", "Water, or Sprite Zero. Same fizz, none of the sugar 💦"]
     ],
     plate: ["A palm of protein 🍗", "A fist of carbs 🍚", "Half the plate veg 🥦", "Cooking spray, not oil"],
     dinners: [
-      { name: "Mince & pasta", time: "25 min", why: "Your favourite. Just with veg hiding in it.",
+      { name: "Mince & pasta", time: "25 min", why: "You already make this. Same meal, veg hiding in it.",
         how: ["Spray the pot, fry 1 onion till soft", "Add lean mince, brown it", "Tin of chopped tomatoes + 2 cups frozen mixed veg, 10 min", "Plate: a fist of pasta, mince on top"],
         tip: "Make the whole pack of mince. That's 3 dinners and 2 lunches." },
-      { name: "Chicken stew & rice", time: "40 min, mostly on its own", why: "Cheap, filling, and it gets better the next day.",
+      { name: "Chicken stew & rice", time: "40 min, mostly on its own", why: "Your chicken stew. Skin off, more veg, and it lasts 2 nights.",
         how: ["Skin off the chicken pieces", "Spray the pot, brown the chicken with onion", "Add carrots, cabbage, a tin of tomatoes and a stock cube", "Lid on, low heat 30 min. Plate with a fist of rice"],
         tip: "Cook it Sunday. Monday and Wednesday are done." },
-      { name: "Pilchards & phutu", time: "20 min", why: "You already love it. Add the green.",
+      { name: "Pilchards & phutu", time: "20 min", why: "You cook this already. Add spinach and that's a full plate.",
         how: ["Fry onion and chilli in spray", "Add the tin of pilchards, heat through", "Wilt a bunch of spinach in the same pan", "Plate: a fist of phutu, pilchards, spinach"],
         tip: "Pilchards are one of the best proteins you can buy for the money 👌" },
-      { name: "The lazy plate", time: "10 min", why: "For the nights you'd normally order a burger.",
+      { name: "The lazy plate", time: "10 min", why: "Built from the tuna and boiled eggs you already have. For the nights you'd order a burger.",
         how: ["Boil 3 eggs, OR open a tin of tuna in water", "2 slices of brown bread", "Slice tomato and cucumber, a handful of lettuce", "Done. No cooking, no excuse 😄"],
         tip: "Keep eggs boiled in the fridge. Then it's a 3-minute dinner." },
       { name: "Chicken & veg tray", time: "10 min work, 40 in the oven", why: "You put it in and walk away.",
@@ -30,7 +39,7 @@ window.KAMLIFE_FOOD = {
       ["Tuesday", "Mince & pasta"],
       ["Wednesday", "Chicken stew & rice"],
       ["Thursday", "Pilchards & phutu"],
-      ["Friday", "Your burger night 🍔 water or Sprite Zero with it"],
+      ["Friday", "Treat night, or move it to any day you like 🍔 Water or Sprite Zero with it"],
       ["Saturday", "Lazy plate or chicken & veg tray"]
     ],
     lunch: "Whatever you cooked last night. Cook double, pack it, done.",
