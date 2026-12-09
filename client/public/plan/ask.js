@@ -6,7 +6,7 @@
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const code = () => { const m = /^#k-([a-z0-9]{6,12})$/.exec(location.hash || ""); return m && C[m[1]] ? m[1] : null; };
   const api = (p, o) => fetch("/api/my/" + code() + p, o).then(r => r.ok ? r.json() : r.json().then(j => Promise.reject(j), () => Promise.reject({})));
-  const CHIPS = ["What can I eat right now?", "What must I buy, and where?", "Build my plan for the week", "I'm buying takeaway, what do I order?", "The machine is taken, what now?", "Missed a session, what now?", "How do I get my steps in?", "Braai or party tonight 🍖"];
+  const CHIPS = ["What can I eat right now?", "What must I buy, and where?", "Food ideas for my week", "I'm buying takeaway, what do I order?", "The machine is taken, what now?", "Missed a session, what now?", "How do I get my steps in?", "Braai or party tonight 🍖"];
   let thread = null, input = null, send = null, busy = false;
 
   function shrink(file) {
@@ -38,7 +38,7 @@
     box.textContent = "";
     const c = el("section", "a-card"); c.append(el("h2", "", "Ask KamLife"),
       el("p", "a-sub", "Food, shopping, training, steps, eating out. Ask anything, any time, or snap a plate or a menu. Answers come from YOUR food and YOUR programme, as suggestions, not rules."),
-      el("p", "a-small", "Your questions are saved so the answers get more personal. Only you and Koketso see them."));
+      el("p", "a-small", "Your questions are saved so the answers get more personal. Only you and Koketso see them. Food tips are general healthy-eating suggestions, not a diet or medical advice: with a medical condition, pregnancy or medication, follow your doctor or a registered dietitian first. Some answers are drafted with AI."));
     const b = el("button", "a-go", "Let's go 👌");
     b.onclick = () => { b.disabled = true; api("/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "consent" }) }).then(load, () => { b.disabled = false; }); };
     c.append(b); box.append(c);

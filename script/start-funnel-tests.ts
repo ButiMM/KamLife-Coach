@@ -261,7 +261,7 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   const sys = core.askSystem("BASE", '{"dinners":["Mince & pasta"]}', [{ q: "I cook pilchards a lot", a: "Nice" }]);
   check("her Ask box answers from her own food as suggestions, and sends pregnancy and crisis to a human",
     gate("what can I eat at KFC?") === null && gate("I'm pregnant, what should I eat?")?.to === "koketso" && gate("I want to kill myself")?.to === "crisis"
-    && /SUGGESTION/.test(sys) && /Never invent a current special/.test(sys) && /NEVER answer with only a question/.test(sys) && /Answer her message now/.test(readFileSync("server/routes/workout-viewer.ts", "utf8")) && /HER programme/.test(sys) && /Mince & pasta/.test(sys) && /pilchards/.test(sys) && /ask\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && /today\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && !/Instrument Serif/.test(readFileSync("client/public/plan/index.html", "utf8")));
+    && /SUGGESTION/.test(sys) && /Never invent a current special/.test(sys) && /NEVER answer with only a question/.test(sys) && /never call it a diet, meal plan/.test(sys) && /registered dietitian/.test(readFileSync("client/public/plan/ask.js", "utf8")) && /Answer her message now/.test(readFileSync("server/routes/workout-viewer.ts", "utf8")) && /HER programme/.test(sys) && /Mince & pasta/.test(sys) && /pilchards/.test(sys) && /ask\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && /today\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && !/Instrument Serif/.test(readFileSync("client/public/plan/index.html", "utf8")));
 }
 
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
