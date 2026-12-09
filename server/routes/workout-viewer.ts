@@ -172,8 +172,17 @@ async function asks(code: string, n: number): Promise<AskTurn[]> {
 }
 
 function planFor(code: string): string {
-  for (const p of [path.resolve(__dirname, "public", "plan", "food.js"), path.resolve(process.cwd(), "client", "public", "plan", "food.js")]) {
-    try { const w: any = {}; new Function("window", fs.readFileSync(p, "utf8"))(w); const f = w.KAMLIFE_FOOD?.[code]; return f ? JSON.stringify(f) : ""; } catch {}
+  for (const dir of [path.resolve(__dirname, "public", "plan"), path.resolve(process.cwd(), "client", "public", "plan")]) {
+    try {
+      const w: any = {};
+      for (const f of ["programmes.js", "clients.js", "food.js"]) new Function("window", fs.readFileSync(path.join(dir, f), "utf8"))(w);
+      const c = w.KAMLIFE_CLIENTS?.[code], food = w.KAMLIFE_FOOD?.[code];
+      const m = /^(gym|db|multi)-([234])(?:-([mf]))?$/.exec(c?.p || "");
+      let key = c?.p || "";
+      if (m && new Date().getMonth() === 11 && m[2] !== "3") key = w.KAMLIFE_PROGRAMMES?.[`${m[1]}-3-${m[3]}`] ? `${m[1]}-3-${m[3]}` : `${m[1]}-3`;
+      const prog = w.KAMLIFE_PROGRAMMES?.[key] || "";
+      return [food ? `Food plan: ${JSON.stringify(food)}` : "", prog ? `Training programme:\n${prog.replace(/https:\/\/\S+/g, "")}` : ""].filter(Boolean).join("\n\n");
+    } catch {}
   }
   return "";
 }

@@ -261,7 +261,7 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   const sys = core.askSystem("BASE", '{"dinners":["Mince & pasta"]}', [{ q: "I cook pilchards a lot", a: "Nice" }]);
   check("her Ask box answers from her own food as suggestions, and sends pregnancy and crisis to a human",
     gate("what can I eat at KFC?") === null && gate("I'm pregnant, what should I eat?")?.to === "koketso" && gate("I want to kill myself")?.to === "crisis"
-    && /SUGGESTION/.test(sys) && /Mince & pasta/.test(sys) && /pilchards/.test(sys) && /ask\.js/.test(readFileSync("client/public/plan/index.html", "utf8")));
+    && /SUGGESTION/.test(sys) && /Never invent a current special/.test(sys) && /HER programme/.test(sys) && /Mince & pasta/.test(sys) && /pilchards/.test(sys) && /ask\.js/.test(readFileSync("client/public/plan/index.html", "utf8")));
 }
 
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
