@@ -9,7 +9,7 @@
   function render() {
     box.textContent = "";
     const c = code(), f = c && F[c], h1 = document.querySelector("h1");
-    if (!f) { if (h1) h1.textContent = "Your programme"; return; }
+    if (!f) { if (h1) h1.textContent = c && (window.KAMLIFE_CLIENTS || {})[c] ? "Your plan" : "Your programme"; return; }
     if (h1) h1.textContent = "Your plan";
     const jump = el("p", "f-jump"); const a1 = el("a", "", "Food"); a1.href = "#f-food"; const a2 = el("a", "", "Training"); a2.href = "#f-train";
     [a1, a2].forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1)).scrollIntoView({ behavior: "smooth" }); });

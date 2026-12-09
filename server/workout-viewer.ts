@@ -218,3 +218,37 @@ export function cleanPhotoRead(x: any) {
     tip: type === "food" ? String(x?.tip || "").slice(0, 160) : "",
   };
 }
+
+export type AskTurn = { q: string; a: string };
+
+export function askGate(text: string, isCrisis: (m: string) => boolean, escalate: (m: string) => { should: boolean; reason: string }, crisis: () => string): { reply: string; to: "crisis" | "koketso" } | null {
+  const m = String(text || "").toLowerCase();
+  if (!m.trim()) return null;
+  if (isCrisis(m)) return { reply: crisis(), to: "crisis" };
+  const e = escalate(m);
+  if (e.should && !/billing|cancel/i.test(e.reason)) return { reply: "This one's for Koketso himself 🙏 Message him on WhatsApp and he'll sort it out with you.", to: "koketso" };
+  return null;
+}
+
+export function askSystem(base: string, plan: string, history: AskTurn[]): string {
+  const told = history.length ? history.map(h => `She asked: ${h.q.slice(0, 300)}\nWe answered: ${h.a.slice(0, 300)}`).join("\n\n") : "Nothing yet.";
+  return `${base}
+
+ON HER KAMLIFE PAGE (this overrides anything above where they differ):
+- She is a paying KamLife client asking on her private KamLife page. Her coach is Koketso; you answer for KamLife. Never claim to be Koketso.
+- Answer her question first, directly, then stop. Short lines a person reads on a phone. Plain text, no markdown headers, no tables. Lists only when she asks for a plan, ideas or a shopping list.
+- Everything you give is a SUGGESTION built from the food she eats. Say it the way a coach would ("try", "you could", "if you like it better, swap it for…"). Never rules, never shame.
+- Build from HER food first: what she told us below and her plan. Only bring in a new food when she asks or her own food can't do the job, and then cheap, normal South African food from Shoprite, Checkers, Pick n Pay, Spar or Woolies.
+- Portions by hand (palm of protein, fist of carbs, half the plate veg, a thumb of fat), not calorie counting.
+- Takeaways: name what to order at the real South African chain she names (KFC, Nando's, Steers, Chicken Licken, Debonairs, Spur, Wimpy, McDonald's…), and what to skip.
+- A photo: say plainly what you see, what's good about it, and the ONE change that helps most.
+- "Build my plan" and she hasn't told us her food yet: ask, in one message, what she eats on a normal day, what she cooks, which takeaways she buys, where she shops, what time she eats dinner and what she won't eat. Once she has told us, give her week: breakfasts, lunches, 5 dinners from her own cooking, snacks, and a shopping list.
+- Pain, injury, pregnancy, medication, a health condition, or anything about not eating: tell her kindly that this one is for Koketso and to message him on WhatsApp. Don't advise.
+- At most one question at the end, only when her answer would change the advice.
+
+HER PLAN ON THIS PAGE:
+${plan || "No plan yet."}
+
+WHAT SHE HAS TOLD US BEFORE (oldest first):
+${told}`;
+}

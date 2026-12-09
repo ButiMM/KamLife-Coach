@@ -61,6 +61,20 @@ h1{font:400 clamp(48px,13vw,66px)/.98 var(--serif)!important;letter-spacing:-.01
 .f-shop input{width:22px;height:22px;accent-color:var(--green);flex:none}.f-shop input:checked+span{text-decoration:line-through;color:var(--muted)}
 .f-send{display:block;text-align:center;background:var(--green);color:#fff;border-radius:14px;padding:15px;font-weight:700;text-decoration:none;margin:18px 0 0}
 .f-train{font:400 clamp(40px,11vw,54px)/1 var(--serif);margin:34px 0 4px;scroll-margin-top:12px}
+.a-card{background:var(--navy);color:#fff;border-radius:22px;padding:22px 20px;margin:0 0 18px}
+.a-card h2{font:400 34px/1 var(--serif);margin:0 0 6px}.a-sub{color:#c9d2e3;margin:0 0 14px;font-size:15px}.a-small{color:#9fabc2;font-size:13px;margin:0 0 14px}
+.a-go,.a-send{background:var(--orange);color:#fff;border:0;border-radius:14px;padding:14px 20px;font:700 16px Archivo,sans-serif;cursor:pointer}.a-go{width:100%}.a-send:disabled,.a-go:disabled{opacity:.6}
+.a-thread{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.a-turn{display:flex;flex-direction:column;gap:6px}
+.a-q{align-self:flex-end;max-width:85%;background:var(--orange);color:#fff;border-radius:16px 16px 4px 16px;padding:9px 13px;margin:0;font-size:15px}
+.a-a{align-self:flex-start;max-width:92%;background:#fff;color:var(--navy);border-radius:16px 16px 16px 4px;padding:11px 14px;margin:0;font-size:15px;white-space:pre-line}
+.a-wait{color:var(--muted);animation:aw 1.2s ease-in-out infinite}@keyframes aw{50%{opacity:.5}}@media (prefers-reduced-motion:reduce){.a-wait{animation:none}}
+.a-wa{align-self:flex-start;background:var(--green);color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;text-decoration:none}
+.a-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 12px;padding:2px 20px 4px;scrollbar-width:none}.a-chips::-webkit-scrollbar{display:none}
+.a-chip{flex:none;background:transparent;color:#fff;border:1.5px solid #3a4a6b;border-radius:999px;padding:9px 14px;font:600 14px Archivo,sans-serif;cursor:pointer}
+.a-in{width:100%;border:0;border-radius:14px;padding:12px 14px;font:16px Archivo,sans-serif;resize:vertical;margin:0 0 8px}
+.a-row{display:flex;gap:8px}.a-pic{display:grid;place-items:center;width:52px;background:#1e2d4d;border-radius:14px;font-size:22px;cursor:pointer}.a-send{flex:1}
+.a-koketso{display:block;margin:14px 0 0;color:#c9d2e3;font-size:14px;text-align:center}
 #f-food{scroll-margin-top:12px}
 .f-note{background:var(--navy);color:#fff;border-radius:16px;padding:14px 16px;font-size:15px;margin:0 0 14px}
 .f-heard{margin:8px 0 0;padding-left:20px}.f-heard li{padding:4px 0}
@@ -72,6 +86,7 @@ h1{font:400 clamp(48px,13vw,66px)/.98 var(--serif)!important;letter-spacing:-.01
 <h1>Your programme</h1>
 <p class="lead" id="lead"></p>
 <p class="picked" id="picked" hidden></p>
+<div id="ask"></div>
 <div id="my" aria-live="polite"></div>
 <div id="programme" aria-live="polite"></div>
 </main>
@@ -81,5 +96,6 @@ h1{font:400 clamp(48px,13vw,66px)/.98 var(--serif)!important;letter-spacing:-.01
 <script src="/plan/food.js"></script>
 <script src="/plan/app.js"></script>
 <script src="/plan/my.js"></script>
+<script src="/plan/ask.js"></script>
 </body>
 </html>

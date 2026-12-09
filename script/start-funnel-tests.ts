@@ -251,6 +251,19 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
     && /food\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && !/[0-9]{9,}|Claudia/i.test(food) && !/\/log"|\/photo"/.test(readFileSync("client/public/plan/my.js", "utf8")));
 }
 
+// 9 Dec (founder): clients ask him all day what to eat. Her own link has an Ask box that answers from her food, as suggestions,
+// and anything about pain, pregnancy, medication or a crisis goes to Koketso or the helplines, never the AI.
+{
+  const core = await import("../server/workout-viewer");
+  const { isCrisisMessage, crisisReply } = await import("../server/crisis-reply");
+  const { detectEscalation } = await import("../server/safety-detection");
+  const gate = (m: string) => core.askGate(m, isCrisisMessage, detectEscalation, () => crisisReply(""));
+  const sys = core.askSystem("BASE", '{"dinners":["Mince & pasta"]}', [{ q: "I cook pilchards a lot", a: "Nice" }]);
+  check("her Ask box answers from her own food as suggestions, and sends pregnancy and crisis to a human",
+    gate("what can I eat at KFC?") === null && gate("I'm pregnant, what should I eat?")?.to === "koketso" && gate("I want to kill myself")?.to === "crisis"
+    && /SUGGESTION/.test(sys) && /Mince & pasta/.test(sys) && /pilchards/.test(sys) && /ask\.js/.test(readFileSync("client/public/plan/index.html", "utf8")));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {

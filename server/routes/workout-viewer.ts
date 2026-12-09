@@ -10,7 +10,10 @@ import express, { type Express } from "express";
 import { db } from "../db";
 import { users } from "../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, type LogRow } from "../workout-viewer";
+import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, askGate, askSystem, type LogRow, type AskTurn } from "../workout-viewer";
+import { COACH_K_SYSTEM } from "../coach-prompt";
+import { isCrisisMessage, crisisReply } from "../crisis-reply";
+import { detectEscalation } from "../safety-detection";
 import fs from "fs";
 import path from "path";
 import OpenAI from "openai";
@@ -127,4 +130,50 @@ export function registerMyKamlifeRoutes(app: Express) {
       res.json(read);
     } catch (e: any) { console.error("[MY photo]", e?.message); res.status(502).json({ error: "couldn't read" }); }
   });
+  app.get("/api/my/:code/asks", async (req, res) => {
+    const code = String(req.params.code);
+    if (!valid(code)) return res.status(404).json({ error: "unknown" });
+    try { res.json({ consent: await consented(code), asks: await asks(code, 20) }); }
+    catch (e: any) { console.error("[MY asks]", e?.message); res.status(500).json({ error: "failed" }); }
+  });
+
+  app.post("/api/my/:code/ask", express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "3mb" }), async (req, res) => {
+    const code = String(req.params.code);
+    if (!valid(code)) return res.status(404).json({ error: "unknown" });
+    const img = Buffer.isBuffer(req.body) && req.body.length > 1000 ? req.body : null;
+    let q = "";
+    try { q = img ? decodeURIComponent(String(req.headers["x-q"] || "")) : String(req.body?.text || ""); } catch {}
+    q = q.trim().slice(0, 800);
+    if (!q && !img) return res.status(400).json({ error: "empty" });
+    if (!allow(code, "ask", 40)) return res.status(429).json({ error: "slow down" });
+    if (!(await consented(code))) return res.status(403).json({ error: "consent" });
+    const gate = askGate(q, isCrisisMessage, detectEscalation, () => crisisReply(""));
+    if (gate) { await save(code, "ask", null, { q, a: gate.reply, to: gate.to, img: !!img }).catch(() => {}); return res.json({ answer: gate.reply, to: gate.to }); }
+    try {
+      const history = await asks(code, 12);
+      const user: any = img
+        ? [{ type: "text", text: q || "Is this OK?" }, { type: "image_url", image_url: { url: `data:${req.headers["content-type"]};base64,${img.toString("base64")}`, detail: "low" } }]
+        : q;
+      const r = await openai.chat.completions.create({
+        model: img ? MODEL.visionLight : MODEL.compose, max_tokens: 700, temperature: 0.5,
+        messages: [{ role: "system", content: askSystem(COACH_K_SYSTEM, planFor(code), history) }, { role: "user", content: user }],
+      });
+      const answer = String(r.choices[0]?.message?.content || "").trim();
+      if (!answer) return res.status(502).json({ error: "no answer" });
+      await save(code, "ask", null, { q: q || "📸 photo", a: answer, img: !!img });
+      res.json({ answer });
+    } catch (e: any) { console.error("[MY ask]", e?.message); res.status(502).json({ error: "couldn't answer" }); }
+  });
+}
+
+async function asks(code: string, n: number): Promise<AskTurn[]> {
+  const r: any = await db.execute(sql`SELECT info FROM my_logs WHERE code = ${code} AND kind = 'ask' ORDER BY created_at DESC LIMIT ${n}`);
+  return (r.rows ?? r).map((x: any) => ({ q: String(x.info?.q || ""), a: String(x.info?.a || "") })).reverse();
+}
+
+function planFor(code: string): string {
+  for (const p of [path.resolve(__dirname, "public", "plan", "food.js"), path.resolve(process.cwd(), "client", "public", "plan", "food.js")]) {
+    try { const w: any = {}; new Function("window", fs.readFileSync(p, "utf8"))(w); const f = w.KAMLIFE_FOOD?.[code]; return f ? JSON.stringify(f) : ""; } catch {}
+  }
+  return "";
 }
