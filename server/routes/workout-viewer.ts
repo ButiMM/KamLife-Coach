@@ -181,7 +181,7 @@ function planFor(code: string): string {
       let key = c?.p || "";
       if (m && new Date().getMonth() === 11 && m[2] !== "3") key = w.KAMLIFE_PROGRAMMES?.[`${m[1]}-3-${m[3]}`] ? `${m[1]}-3-${m[3]}` : `${m[1]}-3`;
       const prog = w.KAMLIFE_PROGRAMMES?.[key] || "";
-      return [food ? `Food plan: ${JSON.stringify(food)}` : "", prog ? `Training programme:\n${prog.replace(/https:\/\/\S+/g, "")}` : ""].filter(Boolean).join("\n\n");
+      return [food ? `Food plan: ${JSON.stringify(food)}` : "", prog ? `Training programme:\n${prog.split("\n").filter((l: string) => !l.trim().startsWith("https://")).join("\n")}` : ""].filter(Boolean).join("\n\n");
     } catch {}
   }
   return "";
