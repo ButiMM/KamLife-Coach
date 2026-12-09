@@ -6,7 +6,7 @@
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const code = () => { const m = /^#k-([a-z0-9]{6,12})$/.exec(location.hash || ""); return m && C[m[1]] ? m[1] : null; };
   const api = (p, o) => fetch("/api/my/" + code() + p, o).then(r => r.ok ? r.json() : r.json().then(j => Promise.reject(j), () => Promise.reject({})));
-  const CHIPS = ["What can I eat right now?", "Dinner ideas for tonight", "I'm buying takeaway, what do I order?", "Build my plan for the week", "Olive oil, spray or nothing?"];
+  const CHIPS = ["What can I eat right now?", "What must I buy, and where?", "Build my plan for the week", "I'm buying takeaway, what do I order?", "The machine is taken, what now?", "Missed a session, what now?", "How do I get my steps in?", "Braai or party tonight 🍖"];
   let thread = null, input = null, send = null, busy = false;
 
   function shrink(file) {
@@ -37,7 +37,7 @@
   function consent() {
     box.textContent = "";
     const c = el("section", "a-card"); c.append(el("h2", "", "Ask KamLife"),
-      el("p", "a-sub", "What can I eat? What do I order? Is this plate OK? Ask here any time. Answers come from the food YOU eat, as suggestions, not rules."),
+      el("p", "a-sub", "Food, shopping, training, steps, eating out. Ask anything, any time, or snap a plate or a menu. Answers come from YOUR food and YOUR programme, as suggestions, not rules."),
       el("p", "a-small", "Your questions are saved so the answers get more personal. Only you and Koketso see them."));
     const b = el("button", "a-go", "Let's go 👌");
     b.onclick = () => { b.disabled = true; api("/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "consent" }) }).then(load, () => { b.disabled = false; }); };
@@ -46,7 +46,7 @@
   function render(list) {
     box.textContent = "";
     const c = el("section", "a-card");
-    c.append(el("h2", "", "Ask KamLife"), el("p", "a-sub", "Built from the food YOU eat. Suggestions, not rules."));
+    c.append(el("h2", "", "Ask KamLife"), el("p", "a-sub", "Food, shopping, training, steps, a braai tonight. Ask anything. Answers come from YOUR food and YOUR programme, as suggestions."));
     thread = el("div", "a-thread"); (list || []).slice(-6).forEach(t => bubble(t.q, t.a)); c.append(thread);
     const chips = el("div", "a-chips"); CHIPS.forEach(t => { const b = el("button", "a-chip", t); b.type = "button"; b.onclick = () => ask(t); chips.append(b); }); c.append(chips);
     input = el("textarea", "a-in"); input.rows = 2; input.placeholder = "Type your question, or tap the 🎤 on your keyboard"; input.setAttribute("aria-label", "Your question");

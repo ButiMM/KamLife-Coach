@@ -34,7 +34,7 @@ function render(key) {
   const text = P[key];
   const { head, days } = parse(text);
   const what = head.find(l => /^\d days:/.test(l)); picked.hidden = !what; picked.textContent = what ? what.replace(/^(\d) days: /, "$1 days · ") : "";
-  lead.textContent = "Pin this link in our chat. Tap ▶ Watch how for the video of every exercise.";
+  lead.textContent = /^#k-/.test(location.hash) ? "Your food, your training, and answers any time. Keep it pinned in our chat 📌" : "Pin this link in our chat. Tap any exercise picture for its video.";
   const rules = head.filter(l => /^(Goal|Focus|Kit|Sets|Reps|Rest|Cardio|Effort|Heavier|Heaviest|When|Swap|Days)/.test(l));
   const box = el("div", "rules"); for (const r of rules) box.appendChild(el("p", "", r)); out.appendChild(box);
   days.forEach((d, i) => {
@@ -42,7 +42,7 @@ function render(key) {
     let item = null;
     for (const l of d.lines) {
       if (!l.trim()) continue;
-      if (/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(l.trim())) { if (item) { const a = el("a", "watch", "▶ Watch how"); a.href = l.trim(); a.rel = "noopener noreferrer"; a.target = "_blank"; item.appendChild(a); } continue; }
+      if (/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(l.trim())) { if (item) { const a = el("a", "watch"); a.href = l.trim(); a.rel = "noopener noreferrer"; a.target = "_blank"; a.setAttribute("aria-label", "Watch how"); const img = el("img"); img.src = "https://i.ytimg.com/vi/" + l.trim().slice(-11) + "/mqdefault.jpg"; img.alt = ""; img.loading = "lazy"; img.width = 120; img.height = 68; a.append(img, el("span", "", "▶")); item.appendChild(a); } continue; }
       if (/^🚶/.test(l)) { card.appendChild(el("p", "walk", l.trim())); continue; }
       const m = l.match(/^(?:\d️⃣|[0-9]️?⃣)\s*(.*)$/u);
       if (m) {
