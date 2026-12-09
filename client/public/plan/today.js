@@ -30,6 +30,10 @@
     sec.append(key2);
     sec.append(el("p", "plate-week", days ? `This week: ${days} sessions, any days that suit you, with a 30 min walk after each 🚶` : "Move every day: a 30 min walk counts 🚶"));
     box.append(sec);
+    const D = window.KAMLIFE_SPECIALS || {}, deals = document.getElementById("deals");
+    if (deals) { deals.textContent = ""; const all = [...(D.food || []), ...(D.kit || [])];
+      if (all.length) { const ds = el("section", "f-sec"); ds.append(el("h2", "", "This week's best buys"), el("p", "f-sub", "Specials we checked for you" + (D.week ? ", " + D.week : "") + ". Prices can change, so check before you go."));
+        all.forEach(x => { const r = el("div", "deal"); r.append(el("strong", "", x.item), el("small", "", x.shop + (x.why ? " · " + x.why : "")), el("b", "", x.price || "")); ds.append(r); }); deals.append(ds); } }
     dock = el("nav", "dock"); dock.setAttribute("aria-label", "Your page");
     [["🍽️", "Today", "today"], ["💬", "Ask", "ask"], f ? ["🛒", "Food", "f-food"] : null, ["🏋️", "Training", "programme"]].filter(Boolean).forEach(([ic, t, id]) => {
       const a = el("a"); a.href = "#" + id; a.append(el("span", "", ic), document.createTextNode(t)); a.dataset.to = id;

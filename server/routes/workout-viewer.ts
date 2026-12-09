@@ -175,13 +175,14 @@ function planFor(code: string): string {
   for (const dir of [path.resolve(__dirname, "public", "plan"), path.resolve(process.cwd(), "client", "public", "plan")]) {
     try {
       const w: any = {};
-      for (const f of ["programmes.js", "clients.js", "food.js"]) new Function("window", fs.readFileSync(path.join(dir, f), "utf8"))(w);
+      for (const f of ["programmes.js", "clients.js", "food.js", "specials.js"]) new Function("window", fs.readFileSync(path.join(dir, f), "utf8"))(w);
       const c = w.KAMLIFE_CLIENTS?.[code], food = w.KAMLIFE_FOOD?.[code];
       const m = /^(gym|db|multi)-([234])(?:-([mf]))?$/.exec(c?.p || "");
       let key = c?.p || "";
       if (m && new Date().getMonth() === 11 && m[2] !== "3") key = w.KAMLIFE_PROGRAMMES?.[`${m[1]}-3-${m[3]}`] ? `${m[1]}-3-${m[3]}` : `${m[1]}-3`;
       const prog = w.KAMLIFE_PROGRAMMES?.[key] || "";
-      return [food ? `Food plan: ${JSON.stringify(food)}` : "", prog ? `Training programme:\n${prog.replace(/https:\/\/\S+/g, "")}` : ""].filter(Boolean).join("\n\n");
+      const sp = w.KAMLIFE_SPECIALS;
+      return [food ? `Food plan: ${JSON.stringify(food)}` : "", sp && (sp.food?.length || sp.kit?.length) ? `This week's specials we checked (${sp.week}), the ONLY specials you may name: ${JSON.stringify({ food: sp.food, kit: sp.kit })}` : "", prog ? `Training programme:\n${prog.replace(/https:\/\/\S+/g, "")}` : ""].filter(Boolean).join("\n\n");
     } catch {}
   }
   return "";

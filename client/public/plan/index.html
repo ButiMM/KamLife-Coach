@@ -33,7 +33,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visibl
 .day h2,.f-sec h2{font-weight:900;font-stretch:75%;font-size:28px;line-height:1.02;margin:0 0 10px;letter-spacing:0}
 .ex{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .ex strong{font-size:15px}.sets{grid-column:1;font-size:13px;color:var(--muted)}
-.watch{grid-column:2;grid-row:1/span 2;font-size:13px;font-weight:700;color:var(--ember);text-decoration:none;border:2px solid var(--ember);border-radius:999px;padding:7px 12px;white-space:nowrap}
+.watch{grid-column:2;grid-row:1/span 2;position:relative;display:block;width:120px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--line)}.watch img{display:block;width:100%;height:100%;object-fit:cover}.watch span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;background:linear-gradient(transparent,rgba(15,27,51,.45))}
 .walk{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-weight:700;font-size:14px}
 .hint{color:var(--muted);font-size:14px;margin:18px 0 0}
 footer{max-width:620px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 30px max(16px,env(safe-area-inset-left,0px));color:var(--muted);font-size:12px;line-height:1.7}
@@ -63,6 +63,7 @@ footer{max-width:620px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-righ
 .f-send{display:block;text-align:center;background:var(--veg);color:#fff;border-radius:14px;padding:15px;font-weight:700;text-decoration:none;margin:18px 0 0}
 .f-train{font-weight:900;font-stretch:72%;font-size:clamp(40px,12vw,54px);line-height:.95;margin:30px 0 10px;scroll-margin-top:12px}
 #f-food,#ask,#today,#programme{scroll-margin-top:12px}
+.deal{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line)}.deal strong{font-size:15px}.deal small{color:var(--muted);font-size:13px}.deal b{grid-column:2;grid-row:1/span 2;align-self:center;background:var(--soft);color:var(--ember);border-radius:10px;padding:6px 10px;font-weight:900;font-stretch:80%;font-size:17px}
 .a-card{background:#0f1b33;color:#fff;border:2px solid #0f1b33;border-radius:22px;padding:20px 18px;margin:0 0 14px}
 .a-card h2{font-weight:900;font-stretch:75%;font-size:30px;line-height:1;margin:0 0 6px}.a-sub{color:#c9d2e3;margin:0 0 14px;font-size:15px}.a-small{color:#9fabc2;font-size:13px;margin:0 0 14px}
 .a-go,.a-send{background:var(--ember);color:#fff;border:0;border-radius:14px;padding:14px 20px;font:700 16px Archivo,sans-serif;cursor:pointer}.a-go{width:100%}.a-send:disabled,.a-go:disabled{opacity:.6}
@@ -86,6 +87,7 @@ footer{max-width:620px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-righ
 <p class="picked" id="picked" hidden></p>
 <div id="today"></div>
 <div id="ask"></div>
+<div id="deals"></div>
 <div id="my" aria-live="polite"></div>
 <div id="programme" aria-live="polite"></div>
 </main>
@@ -93,6 +95,7 @@ footer{max-width:620px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-righ
 <script src="/plan/programmes.js"></script>
 <script src="/plan/clients.js"></script>
 <script src="/plan/food.js"></script>
+<script src="/plan/specials.js"></script>
 <script src="/plan/app.js"></script>
 <script src="/plan/my.js"></script>
 <script src="/plan/ask.js"></script>
