@@ -15,12 +15,14 @@
     [a1, a2].forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1)).scrollIntoView({ behavior: "smooth" }); });
     jump.append(a1, a2); box.append(jump);
     const intro = el("p", "f-lead", f.lead); intro.id = "f-food"; box.append(intro);
+    if (f.note) box.append(el("p", "f-note", f.note));
+    if (f.heard) { const hs = section("What you told me"); const ul0 = el("ul", "f-heard"); f.heard.forEach(h => ul0.append(el("li", "", h))); hs.append(ul0); box.append(hs); }
 
     const big = section("The 3 things that change everything"); const ol = el("ol", "f-big");
     f.big3.forEach(([t, d]) => { const li = el("li"); li.append(el("strong", "", t), el("span", "", d)); ol.append(li); }); big.append(ol);
     const plate = el("p", "f-plate"); f.plate.forEach(p => plate.append(el("span", "", p))); big.append(plate); box.append(big);
 
-    const din = section("Your 5 dinners", "Tap one to see how. Repeat them all you want.");
+    const din = section("Your dinners, made better", "Your own meals with small upgrades. Tap one to see how.");
     f.dinners.forEach((d, i) => { const det = el("details", "f-dish"); if (i === 0) det.open = true; const sum = el("summary");
       sum.append(el("strong", "", d.name), el("small", "", d.time)); det.append(sum, el("p", "f-why", d.why));
       const ol2 = el("ol", "f-how"); d.how.forEach(x => ol2.append(el("li", "", x))); det.append(ol2, el("p", "f-tip", "💡 " + d.tip)); din.append(det); });
