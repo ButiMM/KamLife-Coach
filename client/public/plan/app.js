@@ -34,7 +34,7 @@ function render(key) {
   const text = P[key];
   const { head, days } = parse(text);
   const what = head.find(l => /^\d days:/.test(l)); picked.hidden = !what; picked.textContent = what ? what.replace(/^(\d) days: /, "$1 days · ") : "";
-  lead.textContent = "Pin this link in our chat. Tap ▶ Watch how for the video of every exercise.";
+  lead.textContent = /^#k-/.test(location.hash) ? "Your food, your training, and answers any time. Keep it pinned in our chat 📌" : "Pin this link in our chat. Tap ▶ Watch how for the video of every exercise.";
   const rules = head.filter(l => /^(Goal|Focus|Kit|Sets|Reps|Rest|Cardio|Effort|Heavier|Heaviest|When|Swap|Days)/.test(l));
   const box = el("div", "rules"); for (const r of rules) box.appendChild(el("p", "", r)); out.appendChild(box);
   days.forEach((d, i) => {
