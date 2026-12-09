@@ -156,7 +156,7 @@ export function registerMyKamlifeRoutes(app: Express) {
         : q;
       const r = await openai.chat.completions.create({
         model: img ? MODEL.visionLight : MODEL.compose, max_tokens: 700, temperature: 0.5,
-        messages: [{ role: "system", content: askSystem(COACH_K_SYSTEM, planFor(code), history) }, { role: "user", content: user }],
+        messages: [{ role: "system", content: askSystem(COACH_K_SYSTEM, planFor(code), history.filter(h => !(h.a.trim().endsWith("?") && !h.a.includes("\n")))) }, { role: "user", content: user }, { role: "system", content: ANSWER_NOW }],
       });
       const answer = String(r.choices[0]?.message?.content || "").trim();
       if (!answer) return res.status(502).json({ error: "no answer" });
@@ -165,6 +165,8 @@ export function registerMyKamlifeRoutes(app: Express) {
     } catch (e: any) { console.error("[MY ask]", e?.message); res.status(502).json({ error: "couldn't answer" }); }
   });
 }
+
+const ANSWER_NOW = "Answer her message now, fully, in this one reply. Do not ask her for information first and do not run onboarding. If you don't know her food yet, assume a typical South African woman on a budget and give real items, amounts, rough prices and the shop. One short question at the very end is allowed, never only a question.";
 
 async function asks(code: string, n: number): Promise<AskTurn[]> {
   const r: any = await db.execute(sql`SELECT info FROM my_logs WHERE code = ${code} AND kind = 'ask' ORDER BY created_at DESC LIMIT ${n}`);
