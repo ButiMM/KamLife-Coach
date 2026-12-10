@@ -55,5 +55,5 @@
 
     const tr = el("h2", "f-train", "Your training"); tr.id = "f-train"; box.append(tr);
   }
-  window.addEventListener("hashchange", render); render();
+  window.addEventListener("hashchange", render); window.addEventListener("kl:refresh", render); render();
 })();
