@@ -275,7 +275,7 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   check("a Trojan multi-gym client gets 3 days in December and her 4-day in January, women's rules",
     fromHash("#k-tr0jan01", new Date("2026-12-10T10:00:00")) === "trojan-3-f" && fromHash("#k-tr0jan01", new Date("2027-01-12T10:00:00")) === "trojan-4-f"
     && d3.length === 3 && d3.every(d => /Pulldown|Row/.test(d) && /Lateral|Face Pull/.test(d) && /Curl \(Trojan, short|Pushdown/.test(d))
-    && (t3.match(/Hip Thrust/g) || []).length === 1 && t4.split("✅ DAY").length === 5 && !/seated calf|10,000/i.test(t3 + t4));
+    && (t3.match(/Hip Thrust/g) || []).length === 1 && t4.split("✅ DAY").length === 5 && !/seated calf/i.test(t3 + t4) && /10,000 steps MINIMUM/.test(t3) && /10,000 steps MINIMUM/.test(t4));
 }
 
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
