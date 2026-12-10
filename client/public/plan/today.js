@@ -35,7 +35,7 @@
       if (all.length) { const ds = el("section", "f-sec"); ds.append(el("h2", "", "This week's best buys"), el("p", "f-sub", "Specials we checked for you" + (D.week ? ", " + D.week : "") + ". Prices can change, so check before you go."));
         all.forEach(x => { const r = el("div", "deal"); r.append(el("strong", "", x.item), el("small", "", x.shop + (x.why ? " · " + x.why : "")), el("b", "", x.price || "")); ds.append(r); }); deals.append(ds); } }
     dock = el("nav", "dock"); dock.setAttribute("aria-label", "Your page");
-    [["🍽️", "Today", "today"], ["💬", "Ask", "ask"], f ? ["🛒", "Food", "f-food"] : null, ["🏋️", "Training", "programme"]].filter(Boolean).forEach(([ic, t, id]) => {
+    [["🍽️", "Today", "today"], ["💬", "Ask", "ask"], f || C[c].b ? ["🛒", "Food", "f-food"] : null, ["🏋️", "Training", "programme"]].filter(Boolean).forEach(([ic, t, id]) => {
       const a = el("a"); a.href = "#" + id; a.append(el("span", "", ic), document.createTextNode(t)); a.dataset.to = id;
       a.onclick = e => { e.preventDefault(); const n = document.getElementById(id); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }); };
       dock.append(a);
@@ -46,5 +46,5 @@
       ["today", "ask", "f-food", "programme"].forEach(id => { const n = document.getElementById(id); if (n) io.observe(n); });
     }
   }
-  window.addEventListener("hashchange", () => setTimeout(render)); setTimeout(render);
+  window.addEventListener("hashchange", () => setTimeout(render)); window.addEventListener("kl:refresh", () => setTimeout(render)); setTimeout(render);
 })();

@@ -10,7 +10,7 @@ import express, { type Express } from "express";
 import { db } from "../db";
 import { users } from "../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, askGate, askSystem, type LogRow, type AskTurn } from "../workout-viewer";
+import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, betaCodesFromClientsJs, planPrompt, cleanPlan, cleanAbout, healthStop, type About, weekSummary, cleanPhotoRead, askGate, askSystem, type LogRow, type AskTurn } from "../workout-viewer";
 import { COACH_K_SYSTEM } from "../coach-prompt";
 import { isCrisisMessage, crisisReply } from "../crisis-reply";
 import { detectEscalation } from "../safety-detection";
@@ -52,14 +52,15 @@ export function registerWorkoutViewerRoutes(app: Express): void {
 
 const openai = metered(new OpenAI({ apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY || process.env.OPENAI_API_KEY || "sk-missing-key" }), "my-kamlife");
 
-let cache = { at: 0, codes: new Set<string>() };
+let cache = { at: 0, codes: new Set<string>(), beta: new Set<string>() };
 function knownCodes(): Set<string> {
   if (Date.now() - cache.at < 60_000) return cache.codes;
   for (const p of [path.resolve(__dirname, "public", "plan", "clients.js"), path.resolve(process.cwd(), "client", "public", "plan", "clients.js")]) {
-    try { cache = { at: Date.now(), codes: codesFromClientsJs(fs.readFileSync(p, "utf8")) }; return cache.codes; } catch {}
+    try { const src = fs.readFileSync(p, "utf8"); cache = { at: Date.now(), codes: codesFromClientsJs(src), beta: betaCodesFromClientsJs(src) }; return cache.codes; } catch {}
   }
   return cache.codes;
 }
+const isBeta = (code: string) => knownCodes().has(code) && cache.beta.has(code);
 
 const perDay = new Map<string, number>();
 function allow(code: string, kind: string, max: number): boolean {
@@ -156,13 +157,61 @@ export function registerMyKamlifeRoutes(app: Express) {
         : q;
       const r = await openai.chat.completions.create({
         model: img ? MODEL.visionLight : MODEL.compose, max_tokens: 700, temperature: 0.5,
-        messages: [{ role: "system", content: askSystem(COACH_K_SYSTEM, planFor(code), history.filter(h => !(h.a.trim().endsWith("?") && !h.a.includes("\n")))) }, { role: "user", content: user }, { role: "system", content: ANSWER_NOW }],
+        messages: [{ role: "system", content: askSystem(COACH_K_SYSTEM, await betaPlan(code), history.filter(h => !(h.a.trim().endsWith("?") && !h.a.includes("\n")))) }, { role: "user", content: user }, { role: "system", content: ANSWER_NOW }],
       });
       const answer = String(r.choices[0]?.message?.content || "").trim();
       if (!answer) return res.status(502).json({ error: "no answer" });
       await save(code, "ask", null, { q: q || "📸 photo", a: answer, img: !!img });
       res.json({ answer });
     } catch (e: any) { console.error("[MY ask]", e?.message); res.status(502).json({ error: "couldn't answer" }); }
+  });
+  registerMyBetaRoutes(app);
+}
+
+async function latest(code: string, kind: string): Promise<any | null> {
+  const r: any = await db.execute(sql`SELECT info FROM my_logs WHERE code = ${code} AND kind = ${kind} ORDER BY created_at DESC LIMIT 1`);
+  return (r.rows ?? r)[0]?.info ?? null;
+}
+
+async function buildPlan(code: string, about: About): Promise<any | null> {
+  const asked = (await asks(code, 20)).map(t => t.q).filter(q => q && !q.startsWith("📸"));
+  for (let i = 0; i < 2; i++) {
+    const r = await openai.chat.completions.create({
+      model: MODEL.compose, max_tokens: 2600, temperature: 0.6, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: planPrompt(about, asked) }, { role: "user", content: "Build her food guide now." }],
+    });
+    let raw: any = null; try { raw = JSON.parse(r.choices[0]?.message?.content || "{}"); } catch {}
+    const plan = cleanPlan(raw);
+    if (plan) return plan;
+  }
+  return null;
+}
+
+/** Beta only: her self-built food plan. 404 for every link without the beta flag, so other clients see nothing new. */
+function registerMyBetaRoutes(app: Express) {
+  app.get("/api/my/:code/beta", async (req, res) => {
+    const code = String(req.params.code);
+    if (!isBeta(code)) return res.status(404).json({ error: "unknown" });
+    try { res.json({ consent: await consented(code), about: await latest(code, "about"), plan: await latest(code, "plan") }); }
+    catch (e: any) { console.error("[MY beta]", e?.message); res.status(500).json({ error: "failed" }); }
+  });
+
+  app.post("/api/my/:code/build", async (req, res) => {
+    const code = String(req.params.code);
+    if (!isBeta(code)) return res.status(404).json({ error: "unknown" });
+    if (!(await consented(code))) return res.status(403).json({ error: "consent" });
+    if (!allow(code, "build", 4)) return res.status(429).json({ error: "slow down" });
+    const given = req.body?.about && typeof req.body.about === "object" ? req.body.about : null;
+    const about: About | null = given ? cleanAbout(given) : await latest(code, "about");
+    if (!about) return res.status(400).json({ error: "answers" });
+    try {
+      if (given) await save(code, "about", null, about);
+      if (healthStop(about)) return res.json({ to: "koketso" });
+      const plan = await buildPlan(code, about);
+      if (!plan) return res.status(502).json({ error: "couldn't build" });
+      await save(code, "plan", null, plan);
+      res.json({ plan });
+    } catch (e: any) { console.error("[MY build]", e?.message); res.status(502).json({ error: "couldn't build" }); }
   });
 }
 
@@ -171,6 +220,13 @@ const ANSWER_NOW = "Answer her message now, fully, in this one reply. Do not ask
 async function asks(code: string, n: number): Promise<AskTurn[]> {
   const r: any = await db.execute(sql`SELECT info FROM my_logs WHERE code = ${code} AND kind = 'ask' ORDER BY created_at DESC LIMIT ${n}`);
   return (r.rows ?? r).map((x: any) => ({ q: String(x.info?.q || ""), a: String(x.info?.a || "") })).reverse();
+}
+
+async function betaPlan(code: string): Promise<string> {
+  const base = planFor(code);
+  if (!isBeta(code) || base.includes("Food plan:")) return base;
+  const plan = await latest(code, "plan").catch(() => null);
+  return [plan ? `Food plan: ${JSON.stringify(plan)}` : "", base].filter(Boolean).join("\n\n");
 }
 
 function planFor(code: string): string {

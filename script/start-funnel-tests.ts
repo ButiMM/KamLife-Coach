@@ -278,6 +278,22 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
     && (t3.match(/Hip Thrust/g) || []).length === 1 && t4.split("✅ DAY").length === 5 && !/seated calf|10,000/i.test(t3 + t4));
 }
 
+// 10 Dec (founder): on the beta links only, her food plan builds itself from her answers. Every other link sees nothing new.
+{
+  const core = await import("../server/workout-viewer");
+  const beta = core.betaCodesFromClientsJs(readFileSync("client/public/plan/clients.js", "utf8"));
+  const routes = readFileSync("server/routes/workout-viewer.ts", "utf8"), js = readFileSync("client/public/plan/beta.js", "utf8");
+  const betaRoutes = routes.slice(routes.indexOf("function registerMyBetaRoutes")).match(/app\.(?:get|post)\(/g)?.length || 0;
+  const raw = { heard: ["You cook pilchards"], big3: [["a", "b"], ["c", "d"], ["e", "f"]], plate: ["x"], dinners: [1, 2, 3, 4, 5].map(i => ({ name: "Dinner " + i, how: ["step"], tip: "t" })),
+    week: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(d => [d, "Your diet meal plan"]), shop: [["Protein", ["Eggs"]]], swaps: [["Coke", "Diet Coke"]] };
+  const plan = core.cleanPlan(raw);
+  check("only the beta links build their own food plan, in the shape her page renders, never called a diet",
+    beta.has("3o9q18s9") && beta.has("ougqjmwh") && !beta.has("3twc91j9") && !beta.has("fg90lrj3") && beta.size === 2
+    && betaRoutes >= 2 && (routes.match(/if \(!isBeta\(code\)\) return res\.status\(404\)/g)?.length || 0) >= betaRoutes && /C\[m\[1\]\]\.b/.test(js)
+    && !!plan && /SUGGESTIONS/.test(plan.note) && plan.week[0][1] === "Your food food ideas" && plan.swaps[0][1] === "Diet Coke" && core.cleanPlan({ ...raw, dinners: raw.dinners.slice(1) }) === null
+    && core.healthStop({ health: ["Pregnant or breastfeeding"] }) && !core.healthStop({ health: ["none"] }) && /beta\.js/.test(readFileSync("client/public/plan/index.html", "utf8")));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {

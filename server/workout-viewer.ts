@@ -257,3 +257,86 @@ ${plan || "No plan yet."}
 WHAT SHE HAS TOLD US BEFORE (oldest first):
 ${told}`;
 }
+
+// ── Beta (founder, 10 Dec): only links flagged "b": 1 in clients.js get the self-building food plan, the daily target,
+// menu and label snaps and the coach view. Every other link stays exactly as it is.
+export function betaCodesFromClientsJs(src: string): Set<string> {
+  const out = new Set<string>();
+  for (const m of src.matchAll(/"?([a-z0-9]{6,12})"?\s*:\s*\{[^}]*"b"\s*:\s*1\b/g)) out.add(m[1]);
+  return out;
+}
+
+export type About = Record<string, string | string[] | number | null | undefined>;
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const str = (x: any, n = 160) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const pairs = (x: any, n: number) => (Array.isArray(x) ? x : []).map((p: any) => Array.isArray(p) ? [str(p[0], 80), str(p[1])] : [str(p?.a ?? p?.name ?? p), str(p?.b ?? p?.why ?? "")]).filter((p: string[]) => p[0]).slice(0, n);
+const list = (x: any, n: number, len = 160) => (Array.isArray(x) ? x : []).map((s: any) => str(s, len)).filter(Boolean).slice(0, n);
+const answer = (a: About, k: string) => { const v = a?.[k]; return (Array.isArray(v) ? v.join(", ") : String(v ?? "")).slice(0, 400); };
+
+/** Her answers from the build flow, kept to known keys and short values. */
+export function cleanAbout(x: any): About {
+  const out: About = {};
+  for (const k of ["eat", "cook", "takeaway", "shop", "dinner", "wont", "health", "sex", "goal", "age", "weight", "height", "days"]) {
+    const v = x?.[k];
+    if (Array.isArray(v)) out[k] = v.map(s => str(s, 60)).filter(Boolean).slice(0, 20);
+    else if (typeof v === "number" && isFinite(v)) out[k] = v;
+    else if (v != null && v !== "") out[k] = str(v, 400);
+  }
+  return out;
+}
+
+/** The health answers that stop the self-built plan and the target: Koketso handles these himself. */
+export function healthStop(a: About): boolean {
+  const h = Array.isArray(a?.health) ? a.health : [];
+  return h.some(x => x && x !== "none");
+}
+
+export function planPrompt(a: About, asked: string[]): string {
+  const prompt = `You build a KamLife food guide for a South African coaching client, from HER own food. Reply with JSON only, exactly this shape:
+{"lead":"one line","heard":["4 to 6 lines, each something she told us, in her words, said back to her as 'You ...'"],
+"big3":[["short headline","one line why"],["",""],["",""]],
+"plate":["A palm of protein 🍗","A fist of carbs 🍚","Half the plate veg 🥦","one more plate line that fits her"],
+"dinners":[{"name":"a dinner she already cooks, made better","time":"e.g. 25 min","why":"one line","how":["4 short steps"],"tip":"one line"}] (exactly 5),
+"week":[["Monday","dinner"],["Tuesday",""],["Wednesday",""],["Thursday",""],["Friday",""],["Saturday",""],["Sunday",""]],
+"lunch":"one line","breakfast":[["what","one line"]] (2 or 3),"swaps":[["what she has now","the better swap"]] (4 to 6),
+"snacks":{"yes":"good snacks","care":"careful with","later":"weekends only"},"move":["2 or 3 lines"],
+"shop":[["Protein",["items"]],["Veg",[]],["Carbs",[]],["Dairy & fruit",[]],["Extras",[]]]}
+
+Koketso's rules:
+- Build from HER food first: the foods she eats, the meals she cooks, her takeaways and her shop. New foods only where hers can't do the job, and then cheap, normal South African food.
+- The plate: a palm of protein, a fist of carbs, half the plate veg, cooking spray instead of oil. Portions by hand, never calories.
+- Dinner earlier where she eats late. Her takeaway stays, once a week on a night she picks, with what to order at that chain. Sugary drinks out: water or a zero drink.
+- Never include anything she won't eat.
+- 5 dinners from her own cooking, made better, each with 4 short steps and a tip. The week uses those dinners, a cook day and her one takeaway night.
+- Lunch: leftovers or something easy from her food. Shopping list grouped as above, things she can find at her shop.
+- move: a 30 min walk after every training session, and a short walk after dinner. No step numbers.
+- Everything is a suggestion. Plain, warm, short lines a person reads on a phone. Use "you". Never say diet, meal plan, eating plan, dietitian, nutritionist or nutrition coach, and never treat a health condition.
+
+What she told us:
+Normal day: ${answer(a, "eat")}
+She cooks: ${answer(a, "cook")}
+Takeaways: ${answer(a, "takeaway")}
+She shops at: ${answer(a, "shop")}
+Dinner time: ${answer(a, "dinner")}
+She won't eat: ${answer(a, "wont") || "nothing named"}
+${asked.length ? `\nWhat she has asked us since (use it):\n${asked.map(q => "- " + q.slice(0, 200)).join("\n")}` : ""}`;
+  return prompt;
+}
+
+/** The model's plan, cleaned into the exact shape my.js renders, so a bad answer can never break her page. */
+export function cleanPlan(x: any): any | null {
+  if (!x || typeof x !== "object") return null;
+  const dinners = (Array.isArray(x.dinners) ? x.dinners : []).map((d: any) => ({ name: str(d?.name, 60), time: str(d?.time, 40), why: str(d?.why), how: list(d?.how, 6), tip: str(d?.tip) })).filter((d: any) => d.name && d.how.length).slice(0, 5);
+  const week = DAYS.map((d, i) => { const w = Array.isArray(x.week) ? x.week.find((r: any) => Array.isArray(r) && str(r[0]).toLowerCase() === d.toLowerCase()) || x.week[i] : null; return [d, str(Array.isArray(w) ? w[1] : w, 120)]; });
+  const shop = (Array.isArray(x.shop) ? x.shop : []).map((g: any) => [str(g?.[0], 30), list(g?.[1], 14, 50)]).filter((g: any) => g[0] && g[1].length).slice(0, 6);
+  const plan = {
+    lead: str(x.lead) || "Everything here comes from what YOU told us you eat and cook 👌",
+    note: "These are SUGGESTIONS, not rules. Swap anything for food you like better, just keep the plate: protein, a little carbs, lots of veg. Not sure about something? Ask below, or message Koketso.",
+    heard: list(x.heard, 6), big3: pairs(x.big3, 3), plate: list(x.plate, 5, 40), dinners, week,
+    lunch: str(x.lunch), breakfast: pairs(x.breakfast, 3), swaps: pairs(x.swaps, 6),
+    snacks: { yes: str(x.snacks?.yes), care: str(x.snacks?.care), later: str(x.snacks?.later) },
+    move: list(x.move, 3), shop,
+  };
+  if (dinners.length < 5 || plan.big3.length < 3 || !shop.length || !plan.heard.length || week.some(w => !w[1])) return null;
+  return JSON.parse(JSON.stringify(plan).replace(/\b(?:meal|eating) plans?\b/gi, "food ideas").replace(/\bdiet(?:s|itians?)?\b(?! ?(?:coke|sprite|fanta|cream soda|drink))|\bnutrition(?:ist)?s?(?: coach)?\b/gi, "food"));
+}
