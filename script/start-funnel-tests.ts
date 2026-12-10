@@ -278,6 +278,24 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
     && (t3.match(/Hip Thrust/g) || []).length === 1 && t4.split("✅ DAY").length === 5 && !/seated calf/i.test(t3 + t4) && /10,000 steps MINIMUM/.test(t3) && /10,000 steps MINIMUM/.test(t4));
 }
 
+// 10 Dec (founder): women's gym 4-day upper/lower. Lower days are 5 leg moves only, upper days are upper body only,
+// a client he puts on it straight away keeps it in December, and Trojan clients walk on an incline on their treadmill.
+{
+  const w: any = { KAMLIFE_CLIENTS: { up4now01: { p: "gym-4-f", dec: 4 } } };
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const fromHash = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn fromHash;")(w);
+  const t: string = w.KAMLIFE_PROGRAMMES["gym-4-f"] || "";
+  const moves = t.split("✅ DAY").slice(1).map(d => d.split("\n").filter(l => l.includes("→")).length === 0 ? [] : d.split("\n").filter((l, i, a) => a[i + 1]?.startsWith("→")));
+  const titles = t.split("✅ DAY").slice(1).map(d => d.split("\n")[0]);
+  const upperWords = ["Curl (Cable", "Biceps", "Triceps", "Lateral", "Shoulder", "Pulldown", "Chest", "Pec", "Row"];
+  const lowerOk = titles.every((h, i) => !h.includes("LOWER") || (moves[i].length === 5 && moves[i].every(m => !upperWords.some(u => m.includes(u)))));
+  const upperOk = titles.every((h, i) => !h.includes("UPPER") || moves[i].every(m => !["Leg", "Squat", "Hip", "Calf", "Romanian"].some(u => m.includes(u))));
+  const trojan = (w.KAMLIFE_PROGRAMMES["trojan-3-f"] || "") + (w.KAMLIFE_PROGRAMMES["trojan-4-f"] || "");
+  check("women's gym 4-day: lower days 5 lower-only moves, upper days upper only, kept in December; Trojan walk is on an incline",
+    titles.length === 4 && lowerOk && upperOk && fromHash("#k-up4now01", new Date("2026-12-18T10:00:00")) === "gym-4-f"
+    && trojan.includes("INCLINE walk on your Trojan treadmill") && !trojan.includes("walking pad"));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {

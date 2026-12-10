@@ -9,7 +9,7 @@ function forDate(key, now) {
 }
 function fromHash(h, now) {
   const s = String(h || ""), k = /^#?k-([a-z0-9]{6,12})$/.exec(s);
-  if (k) { const c = C[k[1]]; const key = c && forDate(c.p, now || new Date()); return key && P[key] ? key : null; }
+  if (k) { const c = C[k[1]]; const key = c && (c.dec === 4 ? c.p : forDate(c.p, now || new Date())); return key && P[key] ? key : null; }
   const m = /^#?((?:gym|db|multi|trojan)-[234](?:-[mf])?)$/.exec(s); return m && P[m[1]] ? m[1] : null;
 }
 function parse(text) {
