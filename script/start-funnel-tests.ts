@@ -278,6 +278,10 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
     && (t3.match(/Hip Thrust/g) || []).length === 1 && t4.split("✅ DAY").length === 5 && !/seated calf/i.test(t3 + t4) && /10,000 steps MINIMUM/.test(t3) && /10,000 steps MINIMUM/.test(t4));
 }
 
+// 10 Dec: a client Koketso starts on her 4-day straight away (dec: 4) gets Ask answers from that 4-day in December, not the holiday 3-day.
+check("her Ask box reads the same programme her link shows when she keeps her 4-day in December",
+  readFileSync("server/routes/workout-viewer.ts", "utf8").includes("c?.dec !== 4 && new Date().getMonth() === 11"));
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {
