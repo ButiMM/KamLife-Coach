@@ -264,6 +264,20 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
     && /SUGGESTION/.test(sys) && /Never invent a current special/.test(sys) && /NEVER answer with only a question/.test(sys) && /never call it a diet, meal plan/.test(sys) && /registered dietitian/.test(readFileSync("client/public/plan/ask.js", "utf8")) && /Answer her message now/.test(readFileSync("server/routes/workout-viewer.ts", "utf8")) && /HER programme/.test(sys) && /Mince & pasta/.test(sys) && /pilchards/.test(sys) && /ask\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && /today\.js/.test(readFileSync("client/public/plan/index.html", "utf8")) && !/Instrument Serif/.test(readFileSync("client/public/plan/index.html", "utf8")));
 }
 
+// 10 Dec (founder): a client on a Trojan Power 1.0 home multi-gym gets her own programme. December is 3 days,
+// January her 4-day upper/lower, with women's rules (back, shoulders and arms every full-body day; hip thrust once).
+{
+  const w: any = { KAMLIFE_CLIENTS: { tr0jan01: { p: "trojan-4-f" } } };
+  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  const fromHash = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn fromHash;")(w);
+  const t3: string = w.KAMLIFE_PROGRAMMES["trojan-3-f"] || "", t4: string = w.KAMLIFE_PROGRAMMES["trojan-4-f"] || "";
+  const d3 = t3.split("✅ DAY").slice(1);
+  check("a Trojan multi-gym client gets 3 days in December and her 4-day in January, women's rules",
+    fromHash("#k-tr0jan01", new Date("2026-12-10T10:00:00")) === "trojan-3-f" && fromHash("#k-tr0jan01", new Date("2027-01-12T10:00:00")) === "trojan-4-f"
+    && d3.length === 3 && d3.every(d => /Pulldown|Row/.test(d) && /Lateral|Face Pull/.test(d) && /Curl \(Trojan, short|Pushdown/.test(d))
+    && (t3.match(/Hip Thrust/g) || []).length === 1 && t4.split("✅ DAY").length === 5 && !/seated calf|10,000/i.test(t3 + t4));
+}
+
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.
 // No page may promise a timeline of results, and none may say payment is EFT only.
 {
