@@ -93,7 +93,27 @@ jobs:
   # pure suite above still runs with no database and no network. Nothing here needs a secret:
   # the credentials are the throwaway ones this container is created with, and no production or
   # Railway data is reachable from it.
+  scope:
+    # PLAN-ONLY CHANGES SKIP THE DATABASE SUITE (founder approved, 10 Dec): a programme or client-link
+    # change touches only the static plan page (client/public/plan) and its funnel test, which the
+    # database suite never loads. It made a client wait 30-40 min for her programme. Any server,
+    # schema, bot, payment or other file in the PR still runs the full suite.
+    runs-on: ubuntu-latest
+    outputs:
+      heavy: ${{ steps.d.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: d
+        run: |
+          files=$(git diff --name-only "origin/${{ github.base_ref || 'main' }}...HEAD")
+          echo "$files"
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(client/public/plan/|script/start-funnel-tests\.ts$)'; then echo "heavy=false" >> "$GITHUB_OUTPUT"; else echo "heavy=true" >> "$GITHUB_OUTPUT"; fi
+
   pg-acceptance:
+    needs: scope
+    if: needs.scope.outputs.heavy == 'true'
     # Repo is public again (2026-09-24): GitHub-hosted minutes are free, so the full database suite
     # runs on every PR push again. Docs-only PRs still skip everything (paths-ignore above).
     # SPLIT 6 WAYS (CTO, 24 Sep): one run took 80-84 min, and every attack-fix push restarted it.
