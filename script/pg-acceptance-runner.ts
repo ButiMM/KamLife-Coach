@@ -754,7 +754,9 @@ async function main() {
     log: (l) => console.log(l),
   });
   console.log(summarise(results));
-  await pool.end().catch(() => {});
+  // A client a suite left checked out makes pool.end() wait forever, and the shard then sits until the
+  // 60-minute job timeout after printing GREEN (15 Dec: shards 2 and 5). Give it 10 seconds, then move on.
+  await Promise.race([pool.end().catch(() => {}), new Promise(r => setTimeout(r, 10_000).unref())]);
   // A HARNESS THAT DID NOT RESTORE IS A FAILED RUN, whatever its suites reported. Saying so here is
   // the difference between finding the damage now and finding it in tomorrow's `git status`.
   const dirtyAfter = dirtyServerFiles();
