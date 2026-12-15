@@ -360,6 +360,7 @@ check("the landing page and share preview welcome people who are just starting",
   const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
   const served = walk("client/public").filter(f => /\.(js|html|css)$/.test(f));
   const noted = served.filter(f => { const s = readFileSync(f, "utf8"); return /^\s*\/\//m.test(s) || /\/\*[\s\S]*?\*\//.test(s) || /<!--/.test(s); });
+  check("the start page says R250 is locked for life if you join by 31 December, on the hero, the buttons, the price and the form", (startJs.match(/locked for life if you join by 31 Dec/g) || []).length >= 4 && startJs.includes("Join by 31 December to keep R250 a month, locked for life") && /const LOCK = Date\.now\(\)<Date\.parse\("2027-01-01T00:00:00\+02:00"\)/.test(startJs));
   check(`no builder comments in the served website files${noted.length ? ` (found in: ${noted.join(", ")})` : ""}`, served.length > 0 && noted.length === 0);
 }
 
