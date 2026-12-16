@@ -52,6 +52,14 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
   check("share previews and canonical point at kamlife.co.za", startHtml.includes('rel="canonical" href="https://www.kamlife.co.za/"') && !startHtml.includes("up.railway.app") && startHtml.includes('src="/start/app.js"'));
 }
 
+{
+  // Instagram encodes the bio link's # as %23; that path must land on the start page with its tag.
+  const { kamlifeDomainRoot } = await import("../server/static");
+  let to = "";
+  kamlifeDomainRoot({ method: "GET", path: "/start/%23ig", url: "/start/%23ig", headers: { host: "www.kamlife.co.za" } } as any, { redirect: (_c: number, u: string) => { to = u; } } as any, () => {});
+  check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
+}
+
 check("no page says 'first 100 clients' or 'founding rate'", !/first 100 clients|founding rate/i.test(startJs + payHtml));
 // The page watch summary is counts only and finds where people drop off.
 const { summarizeFunnel } = await import("../server/routes/admin-metrics");
