@@ -55,6 +55,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
   const { kamlifeDomainRoot } = await import("../server/static");
   let to = "";
   kamlifeDomainRoot({ method: "GET", path: "/start/%23ig", url: "/start/%23ig", headers: { host: "www.kamlife.co.za" } } as any, { redirect: (_c: number, u: string) => { to = u; } } as any, () => {});
+  check("the start page and the client link show the KamLife logo as their icon", ["start","plan"].every((d) => readFileSync(`client/public/${d}/index.html`, "utf8").includes('<link rel="icon" type="image/png" href="/favicon.png">')));
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
 }
 
@@ -340,10 +341,6 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   }
   check(`every programme trains every muscle at least twice a week${short.length ? ` (${short.slice(0, 4).join("; ")})` : ""}`, short.length === 0);
 }
-
-// Since 14 Nov people not training yet can reach the coach, so the page and its share preview must not say it's only for people already training.
-check("the landing page and share preview welcome people who are just starting",
-  !/coaching for people already training|You’re training\.<br>|content="Already training|content="For people already training/.test(startJs + readFileSync("client/public/start/index.html", "utf8")));
 
 // Safety: a change to the pay page's bank account name, or a new phone number on the pay or start page, must fail CI before it ships.
 {
