@@ -62,6 +62,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     const hero = startJs.slice(startJs.indexOf('<section class="v-hero">'), startJs.indexOf("</section>", startJs.indexOf('<section class="v-hero">')));
     check("the first screen says hundreds of clients are coached, shows no price or hours, and the page shows all six client reviews", hero.includes("Hundreds of clients, coached personally by me on WhatsApp.") && !hero.includes("6am") && !hero.includes("R${PRICE}") && startJs.includes("+testimonialsHtml(CLIENT_QUOTES)") && (startJs.match(/consent:true/g) || []).length >= 6 && startJs.includes("Meet your coach.") && startJs.includes("Your first six months."));
   }
+  check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
   check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
 }
