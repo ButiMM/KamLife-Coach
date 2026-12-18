@@ -30,7 +30,7 @@ const payHtml = readFileSync("client/public/pay/index.html", "utf8");
 // 16 Dec rebuild: the results row holds exactly three, so a wide screen never shows an empty hole.
 check("the results row holds a multiple of three, so it never leaves an empty hole on wide screens", (() => { const line = startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))); return line.length > 0 && (line.split("{img:").length - 1 + line.split("{video:").length - 1) % 3 === 0; })());
 check("the start page no longer says billing is on the 1st", !startJs.includes("before the 1st"));
-check("the first screen has one start button and every start button opens question 1 (22 Nov rebuild: every start button says Start on WhatsApp)", /for\(const id of \["begin","begin2","begin3","begin4"\]\)\{const b=document\.getElementById\(id\);if\(b\)b\.onclick=\(\)=>visit\("goal"\);\}/.test(startJs) && !/data-goal=/.test(startJs) && (startJs.match(/startBtn\("begin"/g)||[]).length===1 && (startJs.match(/startBtn\("begin\d?","Start on WhatsApp"/g)||[]).length===4);
+check("the first screen has one start button and every start button opens question 1 (22 Nov rebuild: every start button says Start on WhatsApp)", /for\(const id of \["begin","begin2","begin3","begin4","begin5"\]\)\{const b=document\.getElementById\(id\);if\(b\)b\.onclick=\(\)=>visit\("goal"\);\}/.test(startJs) && !/data-goal=/.test(startJs) && (startJs.match(/startBtn\("begin"/g)||[]).length===1 && (startJs.match(/startBtn\("begin\d?","Start on WhatsApp"/g)||[]).length===5);
 check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R450 is for new clients from January", startJs.includes("Join by 31 December to keep R250") && payHtml.includes("Join by 31 December to keep R250") && !startJs.includes("30 November") && !payHtml.includes("30 November"));
 check("a starter who is offered \"Message the coach\" also gets the About-you screen, so her WhatsApp message says who she is (22 Nov: 16 of 140 test paths arrived without name or place)", /function needsAbout\(r\)\{return \["FIT_OPEN","FIT_FULL"\]\.includes\(r\.outcome\)\|\|\(r\.outcome==="STARTER"&&!!r\.door\);\}/.test(startJs) && startJs.includes("needsAbout(routeAnswers(answers,spotsOpen))"));
 check("the pay page carries the same brand line as the start page", payHtml.includes("Real people. Real life. Real progress.") && !payHtml.includes("Accountability"));
@@ -56,6 +56,12 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
   let to = "";
   kamlifeDomainRoot({ method: "GET", path: "/start/%23ig", url: "/start/%23ig", headers: { host: "www.kamlife.co.za" } } as any, { redirect: (_c: number, u: string) => { to = u; } } as any, () => {});
   check("the start page and the client link show the KamLife logo as their icon", ["start","plan"].every((d) => readFileSync(`client/public/${d}/index.html`, "utf8").includes('<link rel="icon" type="image/png" href="/favicon.png">')));
+  {
+    // 18 Dec (founder): the first screen carried a huge "R250" and "6am" that read as prices and opening times,
+    // and the rebuild had cut the client reviews to two. All six show; the hero says who's coached, not the price.
+    const hero = startJs.slice(startJs.indexOf('<section class="v-hero">'), startJs.indexOf("</section>", startJs.indexOf('<section class="v-hero">')));
+    check("the first screen says hundreds of clients are coached, shows no price or hours, and the page shows all six client reviews", hero.includes("Hundreds of clients, coached personally by me on WhatsApp.") && !hero.includes("6am") && !hero.includes("R${PRICE}") && startJs.includes("+testimonialsHtml(CLIENT_QUOTES)") && (startJs.match(/consent:true/g) || []).length >= 6 && startJs.includes("Meet your coach.") && startJs.includes("Your first six months."));
+  }
   check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
 }
@@ -364,7 +370,7 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
   const served = walk("client/public").filter(f => /\.(js|html|css)$/.test(f));
   const noted = served.filter(f => { const s = readFileSync(f, "utf8"); return /^\s*\/\//m.test(s) || /\/\*[\s\S]*?\*\//.test(s) || /<!--/.test(s); });
-  check("the start page says R250 is locked for life if you join by 31 December, on the hero, the buttons, the price and the form", (startJs.match(/locked for life if you join by 31 Dec/g) || []).length >= 4 && startJs.includes("Join by 31 December to keep R250 a month, locked for life") && /const LOCK = Date\.now\(\)<Date\.parse\("2027-01-01T00:00:00\+02:00"\)/.test(startJs));
+  check("the start page says R250 is locked for life if you join by 31 December, on the buttons, the price and the form (18 Dec: price moved off the first screen)", (startJs.match(/locked for life if you join by 31 Dec/g) || []).length >= 3 && startJs.includes("Join by 31 December to keep R250 a month, locked for life") && /const LOCK = Date\.now\(\)<Date\.parse\("2027-01-01T00:00:00\+02:00"\)/.test(startJs));
   check(`no builder comments in the served website files${noted.length ? ` (found in: ${noted.join(", ")})` : ""}`, served.length > 0 && noted.length === 0);
 }
 
