@@ -96,7 +96,9 @@ jobs:
   scope:
     # PLAN-ONLY CHANGES SKIP THE DATABASE SUITE (founder approved, 10 Dec): a programme or client-link
     # change touches only the static plan page (client/public/plan) and its funnel test, which the
-    # database suite never loads. It made a client wait 30-40 min for her programme. Any server,
+    # database suite never loads. It made a client wait 30-40 min for her programme.
+    # WEBSITE-ONLY CHANGES TOO (founder approved, 18 Dec): the start page (client/public/start) and the
+    # site icons are static files the database suite never loads; a page update was waiting ~40 min. Any server,
     # schema, bot, payment or other file in the PR still runs the full suite.
     runs-on: ubuntu-latest
     outputs:
@@ -109,7 +111,7 @@ jobs:
         run: |
           files=$(git diff --name-only "origin/${{ github.base_ref || 'main' }}...HEAD")
           echo "$files"
-          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(client/public/plan/|script/start-funnel-tests\.ts$)'; then echo "heavy=false" >> "$GITHUB_OUTPUT"; else echo "heavy=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(client/public/plan/|client/public/start/|client/public/favicon\.png$|client/public/apple-touch-icon\.png$|script/start-funnel-tests\.ts$)'; then echo "heavy=false" >> "$GITHUB_OUTPUT"; else echo "heavy=true" >> "$GITHUB_OUTPUT"; fi
 
   pg-acceptance:
     needs: scope
