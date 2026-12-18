@@ -56,6 +56,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
   let to = "";
   kamlifeDomainRoot({ method: "GET", path: "/start/%23ig", url: "/start/%23ig", headers: { host: "www.kamlife.co.za" } } as any, { redirect: (_c: number, u: string) => { to = u; } } as any, () => {});
   check("the start page and the client link show the KamLife logo as their icon", ["start","plan"].every((d) => readFileSync(`client/public/${d}/index.html`, "utf8").includes('<link rel="icon" type="image/png" href="/favicon.png">')));
+  check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
 }
 
