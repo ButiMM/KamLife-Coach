@@ -376,5 +376,12 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   check(`no builder comments in the served website files${noted.length ? ` (found in: ${noted.join(", ")})` : ""}`, served.length > 0 && noted.length === 0);
 }
 
+// 23 Dec: the deadline text ended on 1 January but both pages went on offering new clients R250.
+{
+  const priceOn = (iso: string) => new Function("Date", startJs.slice(startJs.indexOf("const LOCK ="), startJs.indexOf("const LOCKLINE")) + "return PRICE+' '+PRICE90;")({ now: () => Date.parse(iso), parse: Date.parse });
+  const payJs = readFileSync("client/public/pay/app.js", "utf8");
+  check("new clients see R250 until 31 December and R450 from 1 January, on the start and pay pages", priceOn("2026-12-31T23:59:00+02:00") === "250 R700" && priceOn("2027-01-01T00:01:00+02:00") === "450 R1,200" && /if\(NEW_YEAR\)\{[\s\S]*"R450"[\s\S]*You keep R250 a month/.test(payJs) && payHtml.includes("You still pay R250 a month."));
+}
+
 console.log(failed ? `\n${failed} failed` : "\nstart-funnel-tests: all passed");
 process.exit(failed ? 1 : 0);
