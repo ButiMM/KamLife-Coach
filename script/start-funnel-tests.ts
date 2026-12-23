@@ -24,7 +24,7 @@ check("junk is dropped", parseFunnelEvent("not json") === null && parseFunnelEve
 check("an oversized body is dropped", parseFunnelEvent(JSON.stringify({ step: "landing", pad: "x".repeat(400) })) === null);
 
 // The pages must not contradict each other on billing or brand line.
-const { readFileSync, readdirSync } = await import("node:fs");
+const { existsSync, readFileSync, readdirSync } = await import("node:fs");
 const startJs = readFileSync("client/public/start/app.js", "utf8");
 const payHtml = readFileSync("client/public/pay/index.html", "utf8");
 // 16 Dec rebuild: the results row holds exactly three, so a wide screen never shows an empty hole.
@@ -150,20 +150,17 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
 }
 
 
-// The start page promises video demos for gym and home: every exercise on the plan page has one.
+// 23 Dec (founder): no other people's videos. Every exercise and every alternative is shown by our own 3D mannequin, for women and men.
 {
   const w: any = {};
-  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
-  const noVideo: string[] = [];
-  for (const [key, text] of Object.entries(w.KAMLIFE_PROGRAMMES as Record<string, string>)) {
-    const lines = text.split("\n");
-    lines.forEach((l, i) => {
-      if (!/^\d️⃣/u.test(l)) return;
-      const next = lines.slice(i + 1, i + 3).find(x => /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(x.trim()));
-      if (!next) noVideo.push(`${key}: ${l}`);
-    });
-  }
-  check(`every plan page exercise has a video${noVideo.length ? ` (missing: ${noVideo.slice(0, 3).join("; ")})` : ""}`, noVideo.length === 0);
+  for (const f of ["programmes", "build"]) new Function("window", readFileSync(`client/public/plan/${f}.js`, "utf8"))(w);
+  const app = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn { fromProgramme };")(w);
+  const engine = readFileSync("client/public/plan/man/src/moves.js", "utf8"), missing = new Set<string>();
+  const need = (man: string, who: string) => { if (!new RegExp(`\\b${man}: `).test(engine) || !["f", "m"].every(s => existsSync(`client/public/plan/man/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
+  for (const v of w.KAMLIFE_BUILD.library) need(v.v, v.n);
+  for (const k of Object.keys(w.KAMLIFE_PROGRAMMES)) for (const d of app.fromProgramme(k).days) for (const i of d.items) { need(i.man, i.name); for (const a of i.alts) need(a.man, a.name); }
+  const served = ["programmes.js", "build.js", "app.js", "train.js", "index.html"].map(f => readFileSync("client/public/plan/" + f, "utf8")).join("");
+  check(`every exercise has our own mannequin, and no page links to YouTube${missing.size ? ` (missing: ${[...missing].slice(0, 4).join("; ")})` : ""}`, missing.size === 0 && !/youtu|ytimg/i.test(served));
 }
 
 // 6 Dec: clients had to tap through the plan page every time, and could switch to any programme. Now only Koketso's link opens a programme, and the page has nothing to switch with.
@@ -340,17 +337,14 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
       if (new Set(d.items.map((i: any) => i.name)).size !== d.items.length) bad.add(id + " repeat");
       if (/^Lower/.test(d.title) && (d.items.length !== 5 || d.items.some((i: any) => /Back|Chest|Shoulders|Biceps|Triceps/.test(i.muscle)))) bad.add(id + " lower");
       if (/^Upper/.test(d.title) && d.items.some((i: any) => /Glutes|Quads|Hamstrings|Calves/.test(i.muscle))) bad.add(id + " upper");
-      for (const i of d.items) if (!/^[\w-]{11}$/.test(i.video) || i.how.length !== 3 || !i.alts.length || /seated calf/i.test(i.name)) bad.add(`${id} ${i.name}`);
+      for (const i of d.items) if (!i.man || i.how.length !== 3 || !i.alts.length || /seated calf/i.test(i.name)) bad.add(`${id} ${i.name}`);
       if (eq.includes("g") !== /incline walk on the treadmill/.test(d.walk)) bad.add(id + " walk");
     }
   }
-  const lost = Object.keys(w.KAMLIFE_PROGRAMMES).filter(k => { const n = w.KAMLIFE_PROGRAMMES[k].split("\n").filter((l: string) => /^\d️⃣/u.test(l)).length, p = app.fromProgramme(k); return p.days.flatMap((d: any) => d.items).filter((i: any) => i.video && i.reps && i.how).length !== n; });
+  const lost = Object.keys(w.KAMLIFE_PROGRAMMES).filter(k => { const n = w.KAMLIFE_PROGRAMMES[k].split("\n").filter((l: string) => /^\d️⃣/u.test(l)).length, p = app.fromProgramme(k); return p.days.flatMap((d: any) => d.items).filter((i: any) => i.man && i.reps && i.how).length !== n; });
   check(`a programme builds itself for any kit, by his rules, and every approved one shows in full${bad.size || lost.length ? ` (${[...bad, ...lost].slice(0, 4).join("; ")})` : ""}`,
     bad.size === 0 && lost.length === 0 && app.fromBuild("#t-f3osgzz", jan) === null && !/Seated Calf/.test(Object.values(w.KAMLIFE_PROGRAMMES).join("")));
 }
-
-// 23 Dec: YouTube's big pictures carry black bars, so the training page crops them out.
-check("the big exercise pictures show no black bars", (readFileSync("client/public/plan/index.html", "utf8").match(/\.t-(?:now|stage) img\{[^}]*scale\(1\.35\)/g) || []).length === 2);
 
 // 28 Nov: the "men" programme trained legs one day a week and the "women" one trained upper body one day a week.
 // Every programme (2, 3 or 4 days, any setup) must train every major muscle on at least 2 days a week.
