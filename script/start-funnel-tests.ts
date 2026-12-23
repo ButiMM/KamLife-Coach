@@ -346,6 +346,9 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
     bad.size === 0 && lost.length === 0 && app.fromBuild("#t-f3osgzz", jan) === null && !/Seated Calf/.test(Object.values(w.KAMLIFE_PROGRAMMES).join("")));
 }
 
+// 23 Dec: many clients are on cheap phones, so the mannequin drops its own detail when it can't keep up.
+check("the mannequin lowers its detail on a slow phone", /avg < 42/.test(readFileSync("client/public/plan/man/src/stage.js", "utf8")) && /setPixelRatio\(\.8\)/.test(readFileSync("client/public/plan/man/man.js", "utf8")));
+
 // 28 Nov: the "men" programme trained legs one day a week and the "women" one trained upper body one day a week.
 // Every programme (2, 3 or 4 days, any setup) must train every major muscle on at least 2 days a week.
 {
