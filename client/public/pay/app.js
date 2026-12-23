@@ -22,6 +22,16 @@ for (const [label,value] of BANK_ROWS) {
  });
  row.append(text,button);bankCard.append(row);
 }
+const NEW_YEAR = Date.now()>=Date.parse("2027-01-01T00:00:00+02:00");
+if(NEW_YEAR){
+ document.getElementById("monthPrice").textContent="R450";
+ document.getElementById("keepPrice").hidden=false;
+ document.getElementById("cardNew").hidden=false;
+ const offer=document.getElementById("payOffer"),best=document.createElement("p"),lead=document.createElement("strong"),keep=document.createElement("p");
+ lead.textContent="Best value: R1,200 for your first 90 days.";best.append(lead," That’s 3 months in one payment, and R150 less than paying monthly.");
+ keep.textContent="Joined by 31 December 2026? You keep R250 a month, or R700 for 90 days.";
+ offer.replaceChildren(best,keep);
+}
 let fallbackTimer=null;
 document.getElementById("proofLink").addEventListener("click",()=>{clearTimeout(fallbackTimer);fallbackTimer=setTimeout(()=>{document.getElementById("fallback").hidden=false;},1500);});
 document.getElementById("copyMessage").addEventListener("click",async()=>{try{if(!navigator.clipboard?.writeText)throw new Error("Clipboard unavailable");await navigator.clipboard.writeText(PROOF_MESSAGE);document.getElementById("copyStatus").textContent="Copied. Paste it into your WhatsApp chat.";}catch{document.getElementById("copyStatus").textContent="Press and hold the message below, then copy it.";const box=document.createElement("textarea");box.className="message-copy";box.readOnly=true;box.setAttribute("aria-label","Your message to copy");box.value=PROOF_MESSAGE;document.getElementById("manualCopy").replaceChildren(box);box.focus();box.select();}});

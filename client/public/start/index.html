@@ -82,15 +82,15 @@ body[data-screen=landing] .footer{max-width:640px;margin:0 auto;padding:36px max
 }
 .v-night{background:var(--night)}.v-night .v-h{color:#fff}.v-night p{color:#c3ccdb}
 .v-intro{padding-bottom:30px}
-.v-results{display:grid;gap:4px;padding-bottom:4px;background:var(--night)}
-.v-res{position:relative;margin:0;width:100%}
+.v-results{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 max(22px,env(safe-area-inset-right,0px)) 56px max(22px,env(safe-area-inset-left,0px));scroll-padding-inline:max(22px,env(safe-area-inset-left,0px));background:var(--night)}.v-results::-webkit-scrollbar{display:none}.v-results:focus-visible{outline:3px solid var(--orange);outline-offset:-3px}
+.v-res{position:relative;margin:0;flex:0 0 min(76vw,320px);scroll-snap-align:start;border-radius:16px;overflow:hidden}
 .v-res-frame{overflow:hidden;aspect-ratio:9/16;background:#16213a}
 .v-res-frame img,.v-res-frame video{display:block;width:100%;height:100%;object-fit:cover}
 .v-res-cap{position:absolute;left:0;right:0;bottom:0;display:flex;padding:56px 18px 14px;font-size:14px;font-weight:600;color:#fff;background:linear-gradient(0deg,rgba(11,20,38,.78),rgba(11,20,38,0));pointer-events:none}
 .v-res-cap span{flex:1}
 .v-motion .v-res-frame>*{transform:scale(1.07);transition:transform 1.3s cubic-bezier(.2,0,0,1)}
 .v-motion .v-res.in .v-res-frame>*{transform:none}
-@media(min-width:760px){.v-results{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 max(24px,env(safe-area-inset-right,0px)) 8px max(24px,env(safe-area-inset-left,0px))}.v-res-frame{border-radius:14px}}
+@media(min-width:760px){.v-results{gap:14px;scrollbar-width:thin;scrollbar-color:#50607f transparent}.v-results::-webkit-scrollbar{display:block;height:8px}.v-results::-webkit-scrollbar-thumb{background:#50607f;border-radius:8px}}
 .v-price .v-btn{margin-top:30px}
 .v-wins{list-style:none;margin:36px 0 0;padding:0;display:grid;gap:34px}
 .v-win-h{font:800 clamp(28px,7.6vw,38px)/1.05 var(--serif)!important;font-stretch:74%!important;color:var(--navy)!important;margin:0 0 12px!important;max-width:none!important;text-wrap:balance}
