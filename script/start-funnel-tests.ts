@@ -349,6 +349,23 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
 // 23 Dec: many clients are on cheap phones, so the mannequin drops its own detail when it can't keep up.
 check("the mannequin lowers its detail on a slow phone", /avg < 42/.test(readFileSync("client/public/plan/man/src/stage.js", "utf8")) && /setPixelRatio\(\.8\)/.test(readFileSync("client/public/plan/man/man.js", "utf8")));
 
+// 23 Dec (founder): the programme is built from the exact machines she has. Whatever mix she has, she is only given moves she can do.
+{
+  const w: any = {}; new Function("window", readFileSync("client/public/plan/build.js", "utf8"))(w);
+  const B = w.KAMLIFE_BUILD, ids = B.KIT.map((k: any) => k[0]), jan = new Date("2027-01-12T10:00:00"), bad = new Set<string>(); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const machine: Record<string, string> = { legpress: "lp", calfpress: "lp", hack: "hs", legcurl: "lc", lyingcurl: "lc", legext: "le", chestpress: "cp", shoulderpress: "sp", pecdeck: "pd", rearfly: "pd", pulldown: "pl", rowwide: "sr", rowclose: "sr", hipthrust: "bb", kickback: "cb", pushdown: "cb", curlcable: "cb", facepull: "cb", goblet: "db", rdl: "db", curldb: "db", lateral: "db", bandrow: "bd", curlband: "bd" };
+  for (let n = 0; n < 3000; n++) {
+    const kit = ids.filter(() => rnd() < 0.5), no = [0, 1, 2].map(() => Math.floor(rnd() * B.library.length)).filter((_, i) => i < rnd() * 4);
+    const cfg = { sex: rnd() < 0.5 ? "f" : "m", days: 2 + Math.floor(rnd() * 3), focus: "", keep: true, gym: rnd() < 0.5, kit, no, name: "Thandi" }, back = B.decode(B.encode(cfg));
+    if (!back || back.kit.join() !== kit.join() || back.no.join() !== no.join() || back.gym !== cfg.gym || back.name !== "Thandi") { bad.add("link " + B.encode(cfg)); continue; }
+    const p = B.build(back, jan);
+    for (const d of p.days) for (const i of d.items) if (machine[i.man] && !kit.includes(machine[i.man])) bad.add(`${i.name} without it`);
+    const hits = p.days.map((d: any) => new Set(d.items.flatMap((i: any) => B.slots[i.slot].hits)));
+    for (const m of ["Glutes", "Quads", "Hamstrings", "Calves", "Back", "Chest", "Shoulders", "Biceps", "Triceps"]) if (hits.filter((h: any) => h.has(m)).length < 2) bad.add(m);
+  }
+  check(`any mix of machines gives a full programme she can actually do${bad.size ? ` (${[...bad].slice(0, 4).join("; ")})` : ""}`, bad.size === 0);
+}
+
 // 28 Nov: the "men" programme trained legs one day a week and the "women" one trained upper body one day a week.
 // Every programme (2, 3 or 4 days, any setup) must train every major muscle on at least 2 days a week.
 {
