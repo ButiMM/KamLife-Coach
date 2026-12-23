@@ -26,7 +26,7 @@ function dayName(t) { return t.replace(/^DAY \d+\s*[–-]\s*/, "").replace(/FULL
 function fromProgramme(key) {
   const { head, days } = parse(P[key]), B = window.KAMLIFE_BUILD;
   return {
-    id: key, name: "", place: { gym: "At the gym", db: "Home dumbbells", multi: "Home multi-gym", trojan: "Home multi-gym" }[key.split("-")[0]],
+    id: key, sex: /-f$/.test(key) ? "f" : "m", name: "", place: { gym: "At the gym", db: "Home dumbbells", multi: "Home multi-gym", trojan: "Home multi-gym" }[key.split("-")[0]],
     rules: head.filter(l => /^(Goal|Focus|Kit|Sets|Reps|Rest|Cardio|Effort|Heavier|Heaviest|When|Swap|Days)/.test(l)),
     days: days.map(d => {
       const items = []; let walk = "";
@@ -35,8 +35,7 @@ function fromProgramme(key) {
         const m = l.match(/^(?:\d️⃣|[0-9]️?⃣)\s*(.*)$/u); if (!m) return;
         const parts = m[1].split("→"), next = d.lines.slice(i + 1, i + 4);
         const sets = (parts[1] || (next.find(x => /^→/.test(x)) || "").replace(/^→/, "")).trim();
-        const link = next.find(x => /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(x.trim()));
-        const it = B.enrich(parts[0].trim(), link ? link.trim().slice(-11) : "", +(/^\d/.exec(sets) || [3])[0], key);
+        const it = B.enrich(parts[0].trim(), +(/^\d/.exec(sets) || [3])[0], key);
         if (it) { it.reps = sets.replace(" x ", " of "); items.push(it); }
       });
       return { title: dayName(d.title), items, walk };
@@ -46,9 +45,9 @@ function fromProgramme(key) {
 function fromBuild(hash, now) {
   const B = window.KAMLIFE_BUILD, cfg = B && B.decode(hash); if (!cfg) return null;
   const p = B.build(cfg, now || new Date()), walk = p.gym ? "30 min incline walk on the treadmill" : "30 min walk, outside or on your treadmill";
-  return { id: hash.replace(/^#/, "").split("-").slice(0, 2).join("-"), name: p.name, place: p.place,
+  return { id: hash.replace(/^#/, "").split("-").slice(0, 2).join("-"), sex: p.sex, name: p.name, place: p.place,
     rules: ["Effort: The last 2 reps must be HARD, but clean form on every rep.", "Heavier: All sets hit 12 with good form? Add weight next session.", "Rest: 90 seconds between sets.", "Swap: Machine taken, or you don't have it? Do ANY version of the same move. Same sets, never skip it 👌", "Cardio: " + walk[0].toUpperCase() + walk.slice(1) + " after every session. It counts in your steps."],
-    days: p.days.map(d => ({ title: d.title, walk, items: d.items.map(i => ({ ...i, reps: i.sets + " sets of 10–12" + (/split|lunge|one-arm|single-leg|kickback|step-up/i.test(i.name) ? " each side" : "") })) })) };
+    days: p.days.map(d => ({ title: d.title, walk, items: d.items.map(i => ({ ...i, reps: i.sets + " sets of 10–12" + (/split|lunge|one-arm|single-leg|kickback|step-up|cable lateral/i.test(i.name) ? " each side" : "") })) })) };
 }
 function render(now) {
   const out = document.getElementById("programme"), lead = document.getElementById("lead"), picked = document.getElementById("picked"); out.textContent = ""; picked.hidden = true;

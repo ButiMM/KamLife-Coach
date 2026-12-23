@@ -4,9 +4,9 @@
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const btn = (c, x, go) => { const b = el("button", c, x); b.type = "button"; b.onclick = go; return b; };
   const icon = d => { const s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p); return s; };
-  const pic = (id, big) => { const i = el("img"); i.src = "https://i.ytimg.com/vi/" + id + "/" + (big ? "hqdefault" : "mqdefault") + ".jpg"; i.alt = ""; if (!big) i.loading = "lazy"; return i; };
+  const pic = (man, big) => { const i = el("img"); i.src = "/plan/man/" + plan.sex + "/" + man + ".webp"; i.alt = ""; i.width = i.height = 560; if (!big) i.loading = "lazy"; return i; };
   const MUSCLES = ["Glutes", "Quads", "Hamstrings", "Calves", "Back", "Chest", "Shoulders", "Biceps", "Triceps"];
-  let root = null, plan = null, day = 0, sheet = null, at = 0, way = null, rest = 0, tick = null, state = null, inline = false, going = false;
+  let root = null, plan = null, day = 0, sheet = null, at = 0, way = null, rest = 0, tick = null, state = null, going = false;
 
   const today = () => new Date().toLocaleDateString("en-CA");
   const mem = () => "kl-t-" + plan.id;
@@ -27,7 +27,7 @@
     d.items.forEach((it, i) => {
       const big = i === now, b = btn(big ? "t-now" : "t-row" + (full(i) ? " ok" : ""), null, () => open(i)), s = el("span");
       s.append(el("strong", "t-x", it.name), el("small", "", it.reps + (it.note && !big ? ". " + it.note[0].toUpperCase() + it.note.slice(1) : "")));
-      b.append(pic(it.video, big), s, big ? el("em", "", got(i) ? "Carry on" : i ? "Next" : "Start") : icon(full(i) ? "M5 13l4 4L19 7" : "M9 5l7 7-7 7")); list.append(b);
+      b.append(pic(it.man, big), s, big ? el("em", "", got(i) ? "Carry on" : i ? "Next" : "Start") : icon(full(i) ? "M5 13l4 4L19 7" : "M9 5l7 7-7 7")); list.append(b);
     });
     t.append(list);
     const w = el("section", "t-walk"), over = now < 0; w.append(el("strong", "t-x", over ? "Day " + (day + 1) + " done. Now walk." : "Then walk."), el("p", "", (d.walk || "30 min walk") + ". It counts in your steps."));
@@ -41,11 +41,14 @@
     t.append(h); root.append(t);
   }
 
-  function stage(id, name) {
-    const s = el("div", "t-stage"), a = el("a", "t-play"), b = el("b"); a.href = "https://www.youtube.com/watch?v=" + id; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("aria-label", "Watch how to do the " + name);
-    b.append(icon("M7 4l13 8-13 8z"), document.createTextNode("Watch how")); a.append(b);
-    a.onclick = e => { if (!inline) return; e.preventDefault(); const f = el("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&loop=1&playlist=" + id; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin"; f.title = name; s.replaceChildren(f); };
-    s.append(pic(id, true), a); return s;
+  let engine = null, live = null, turn = 0;
+  const need = () => engine || (engine = new Promise((ok, bad) => { const s = el("script"); s.src = "/plan/man/man.js"; s.onload = () => ok(window.KAMLIFE_MAN); s.onerror = () => { engine = null; s.remove(); bad(); }; document.head.append(s); }));
+  const quiet = () => { turn++; if (live) { live.dispose(); live = null; } };
+  function stage(man, name) {
+    quiet(); const mine = turn, s = el("div", "t-stage"), box = el("div", "t-man"), slow = btn("t-slow", "Slow motion", () => { const on = slow.getAttribute("aria-pressed") !== "true"; slow.setAttribute("aria-pressed", on); live.slow(on); });
+    box.setAttribute("role", "img"); box.setAttribute("aria-label", "The " + name + ", shown by our 3D coach"); slow.hidden = true; slow.setAttribute("aria-pressed", "false"); s.append(pic(man, true), box, slow);
+    need().then(K => mine === turn && K.mount(box, man, plan.sex)).then(m => { if (!m) return; if (mine !== turn) { m.dispose(); return; } live = m; slow.hidden = false; s.classList.add("on"); s.append(el("p", "t-hint", "Drag to turn")); }, () => {});
+    return s;
   }
   function label() { const items = plan.days[day].items; return rest ? "Rest " + rest + "s" : full(at) && at + 1 >= items.length ? "Finish" : "Next"; }
   function bar() {
@@ -68,22 +71,22 @@
     const b = el("div", "t t-body" + (move ? " t-in" : "")); b.append(el("h2", "t-x", v.name), el("p", "t-sub", it.reps + ". " + it.muscle + "." + (!way && it.note ? " " + it.note[0].toUpperCase() + it.note.slice(1) + "." : "")));
     const ol = el("ol", "t-steps"); v.how.forEach(h => ol.append(el("li", "", h))); b.append(el("h3", "t-x", "How to do it"), ol);
     const f = el("div", "t-feel"); [["Feel it here", it.feel], ["Watch out", it.no]].forEach(([k, x]) => { const p = el("p"); p.append(el("span", "", k), document.createTextNode(x)); f.append(p); }); b.append(f);
-    if (it.alts.length) { b.append(el("h3", "t-x", "Can’t do this one? Do one of these.")); [it].concat(it.alts).filter(x => x.name !== v.name).forEach(x => { const a = btn("t-alt", null, () => { way = x === it ? null : x; fill(true); }), s = el("span", "", x.name); if (x === it || x.need) s.append(el("small", "", x.need || "Back to your main one")); a.append(pic(x.video), s); b.append(a); }); }
-    sheet.append(c, stage(v.video, v.name), b, bar()); sheet.scrollTop = 0; c.focus({ preventScroll: true });
+    if (it.alts.length) { b.append(el("h3", "t-x", "Can’t do this one? Do one of these.")); [it].concat(it.alts).filter(x => x.name !== v.name).forEach(x => { const a = btn("t-alt", null, () => { way = x === it ? null : x; fill(true); }), s = el("span", "", x.name); if (x === it || x.need) s.append(el("small", "", x.need || "Back to your main one")); a.append(pic(x.man), s); b.append(a); }); }
+    sheet.append(c, stage(v.man, v.name), b, bar()); sheet.scrollTop = 0; c.focus({ preventScroll: true });
   }
   function open(i) {
     at = i; way = null; sheet = el("div", "t-sheet"); sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); document.body.append(sheet);
     document.body.style.overflow = "hidden"; history.pushState({ kl: 1 }, ""); fill(true);
   }
-  function shut() { if (!sheet) return; stop(); sheet.remove(); sheet = null; document.body.style.overflow = ""; draw(); const b = root.querySelectorAll(".t-list button")[at]; if (b) { b.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true }); } }
+  function shut() { if (!sheet) return; stop(); quiet(); sheet.remove(); sheet = null; document.body.style.overflow = ""; draw(); const b = root.querySelectorAll(".t-list button")[at]; if (b) { b.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true }); } }
   window.addEventListener("popstate", shut);
   document.addEventListener("keydown", e => {
     if (!sheet) return; if (e.key === "Escape") { history.back(); return; } if (e.key !== "Tab") return;
-    const f = [...sheet.querySelectorAll("button,a,iframe")], a = document.activeElement; if (e.shiftKey && a === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    const f = [...sheet.querySelectorAll("button,a")], a = document.activeElement; if (e.shiftKey && a === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   });
   function show(out, p) {
     root = out; plan = p; state = load(); day = Object.keys(state.done).length ? +Object.keys(state.done).pop().split(".")[0] : (state.last + 1) % p.days.length; if (!p.days[day]) day = 0; draw();
-    if (!going) { going = true; fetch("/plan/", { method: "HEAD" }).then(r => { inline = /youtube-nocookie/.test(r.headers.get("content-security-policy") || ""); }, () => {}); }
+    if (!going) { going = true; setTimeout(() => need().catch(() => {}), 2500); }
   }
   window.KAMLIFE_TRAIN = { show };
 })();
