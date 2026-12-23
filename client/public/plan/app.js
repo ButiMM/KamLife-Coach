@@ -23,6 +23,7 @@ function parse(text) {
   return { head, days };
 }
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function dayName(t) { const s = t.replace(/^DAY \d+\s*[–-]\s*/, "").replace(/FULL BODY|UPPER|LOWER/g, w => w[0] + w.slice(1).toLowerCase()); return s; }
 function render(key) {
   const out = document.getElementById("programme"); out.textContent = "";
   const picked = document.getElementById("picked"), lead = document.getElementById("lead");
@@ -36,9 +37,9 @@ function render(key) {
   const what = head.find(l => /^\d days:/.test(l)); picked.hidden = !what; picked.textContent = what ? what.replace(/^(\d) days: /, "$1 days · ") : "";
   lead.textContent = /^#k-/.test(location.hash) ? "Your food, your training, and answers any time. Keep it pinned in our chat 📌" : "Pin this link in our chat. Tap any exercise picture for its video.";
   const rules = head.filter(l => /^(Goal|Focus|Kit|Sets|Reps|Rest|Cardio|Effort|Heavier|Heaviest|When|Swap|Days)/.test(l));
-  const box = el("div", "rules"); for (const r of rules) box.appendChild(el("p", "", r)); out.appendChild(box);
+  const box = el("div", "rules"); box.appendChild(el("h2", "", "How to train")); for (const r of rules) { const at = r.indexOf(": "), p = el("p"); if (at > 0) p.append(el("strong", "", r.slice(0, at)), el("span", "", r[at + 2].toUpperCase() + r.slice(at + 3))); else p.textContent = r; box.appendChild(p); } out.appendChild(box);
   days.forEach((d, i) => {
-    const card = el("section", "day"); card.appendChild(el("h2", "", "Day " + (i + 1) + " · " + d.title.replace(/^DAY \d+\s*[–-]\s*/, "")));
+    const card = el("section", "day"); card.appendChild(el("h2", "", "Day " + (i + 1) + ": " + dayName(d.title)));
     let item = null;
     for (const l of d.lines) {
       if (!l.trim()) continue;
