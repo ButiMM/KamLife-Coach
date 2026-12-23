@@ -11,9 +11,6 @@
     const c = code(), f = c && F[c], h1 = document.querySelector("h1");
     if (!f) { if (h1) h1.textContent = c && (window.KAMLIFE_CLIENTS || {})[c] ? "Your plan" : "Your programme"; return; }
     if (h1) h1.textContent = "Your plan";
-    const jump = el("p", "f-jump"); const a1 = el("a", "", "Food"); a1.href = "#f-food"; const a2 = el("a", "", "Training"); a2.href = "#f-train";
-    [a1, a2].forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1)).scrollIntoView({ behavior: "smooth" }); });
-    jump.append(a1, a2); box.append(jump);
     const intro = el("p", "f-lead", f.lead); intro.id = "f-food"; box.append(intro);
     if (f.note) box.append(el("p", "f-note", f.note));
     if (f.heard) { const hs = section("What you told me"); const ul0 = el("ul", "f-heard"); f.heard.forEach(h => ul0.append(el("li", "", h))); hs.append(ul0); box.append(hs); }
@@ -53,7 +50,6 @@
     const wa = el("a", "f-send", "Send the list to my WhatsApp"); wa.href = "https://wa.me/?text=" + encodeURIComponent(text); wa.target = "_blank"; wa.rel = "noopener";
     sh.append(wa); box.append(sh);
 
-    const tr = el("h2", "f-train", "Your training"); tr.id = "f-train"; box.append(tr);
   }
   window.addEventListener("hashchange", render); render();
 })();

@@ -323,6 +323,32 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
     !/days to make it stick|Give it 90 days|about 12 weeks|at least 3 months|for the whole 90 days|EFT only|only ever by EFT/i.test(pages));
 }
 
+// 23 Dec (founder): a programme builds itself from what she has. Every combination keeps his training rules, and her link opens it.
+{
+  const w: any = {};
+  for (const f of ["programmes", "build"]) new Function("window", readFileSync(`client/public/plan/${f}.js`, "utf8"))(w);
+  const app = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn { fromBuild, fromProgramme };")(w);
+  const B = w.KAMLIFE_BUILD, jan = new Date("2027-01-12T10:00:00"), dec = new Date("2026-12-24T10:00:00"), bad = new Set<string>();
+  const MUSCLES = ["Glutes", "Quads", "Hamstrings", "Calves", "Back", "Chest", "Shoulders", "Biceps", "Triceps"];
+  for (const sex of ["f", "m"]) for (const days of [2, 3, 4]) for (const eq of ["g", "d", "m", "b", "", "md", "db", "mdb", "gd"]) for (const focus of ["", "g", "b", "a"]) {
+    const link = B.encode({ sex, days, eq, focus, name: "Thandi" }), p = app.fromBuild(link, jan), id = `${sex}${days}${eq || "none"}${focus}`;
+    if (!p || p.days.length !== days || p.name !== "Thandi") { bad.add(id + " link"); continue; }
+    if (app.fromBuild(link, dec).days.length !== Math.min(days, 3)) bad.add(id + " December");
+    for (const m of MUSCLES) if (p.days.filter((d: any) => d.items.some((i: any) => B.slots[i.slot].hits.includes(m))).length < 2) bad.add(`${id} ${m}`);
+    if (p.days.flatMap((d: any) => d.items).filter((i: any) => ["split", "press"].includes(i.slot)).length > 2) bad.add(id + " squats");
+    for (const d of p.days) {
+      if (new Set(d.items.map((i: any) => i.name)).size !== d.items.length) bad.add(id + " repeat");
+      if (/^Lower/.test(d.title) && (d.items.length !== 5 || d.items.some((i: any) => /Back|Chest|Shoulders|Biceps|Triceps/.test(i.muscle)))) bad.add(id + " lower");
+      if (/^Upper/.test(d.title) && d.items.some((i: any) => /Glutes|Quads|Hamstrings|Calves/.test(i.muscle))) bad.add(id + " upper");
+      for (const i of d.items) if (!/^[\w-]{11}$/.test(i.video) || i.how.length !== 3 || !i.alts.length || /seated calf/i.test(i.name)) bad.add(`${id} ${i.name}`);
+      if (eq.includes("g") !== /incline walk on the treadmill/.test(d.walk)) bad.add(id + " walk");
+    }
+  }
+  const lost = Object.keys(w.KAMLIFE_PROGRAMMES).filter(k => { const n = w.KAMLIFE_PROGRAMMES[k].split("\n").filter((l: string) => /^\d️⃣/u.test(l)).length, p = app.fromProgramme(k); return p.days.flatMap((d: any) => d.items).filter((i: any) => i.video && i.reps && i.how).length !== n; });
+  check(`a programme builds itself for any kit, by his rules, and every approved one shows in full${bad.size || lost.length ? ` (${[...bad, ...lost].slice(0, 4).join("; ")})` : ""}`,
+    bad.size === 0 && lost.length === 0 && app.fromBuild("#t-f3osgzz", jan) === null && !/Seated Calf/.test(Object.values(w.KAMLIFE_PROGRAMMES).join("")));
+}
+
 // 28 Nov: the "men" programme trained legs one day a week and the "women" one trained upper body one day a week.
 // Every programme (2, 3 or 4 days, any setup) must train every major muscle on at least 2 days a week.
 {

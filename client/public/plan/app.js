@@ -22,41 +22,43 @@ function parse(text) {
   }
   return { head, days };
 }
-function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-function dayName(t) { const s = t.replace(/^DAY \d+\s*[–-]\s*/, "").replace(/FULL BODY|UPPER|LOWER/g, w => w[0] + w.slice(1).toLowerCase()); return s; }
-function render(key) {
-  const out = document.getElementById("programme"); out.textContent = "";
-  const picked = document.getElementById("picked"), lead = document.getElementById("lead");
-  if (!key) {
-    picked.hidden = true;
-    lead.textContent = location.hash ? "This link has changed. Message Koketso on WhatsApp for your new one 👌" : "Your programme link comes from Koketso on WhatsApp 👌";
-    return;
-  }
-  const text = P[key];
-  const { head, days } = parse(text);
-  const what = head.find(l => /^\d days:/.test(l)); picked.hidden = !what; picked.textContent = what ? what.replace(/^(\d) days: /, "$1 days · ") : "";
-  lead.textContent = /^#k-/.test(location.hash) ? "Your food, your training, and answers any time. Keep it pinned in our chat 📌" : "Pin this link in our chat. Tap any exercise picture for its video.";
-  const rules = head.filter(l => /^(Goal|Focus|Kit|Sets|Reps|Rest|Cardio|Effort|Heavier|Heaviest|When|Swap|Days)/.test(l));
-  const box = el("div", "rules"); box.appendChild(el("h2", "", "How to train")); for (const r of rules) { const at = r.indexOf(": "), p = el("p"); if (at > 0) p.append(el("strong", "", r.slice(0, at)), el("span", "", r[at + 2].toUpperCase() + r.slice(at + 3))); else p.textContent = r; box.appendChild(p); } out.appendChild(box);
-  days.forEach((d, i) => {
-    const card = el("section", "day"); card.appendChild(el("h2", "", "Day " + (i + 1) + ": " + dayName(d.title)));
-    let item = null;
-    for (const l of d.lines) {
-      if (!l.trim()) continue;
-      if (/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(l.trim())) { if (item) { const a = el("a", "watch"); a.href = l.trim(); a.rel = "noopener noreferrer"; a.target = "_blank"; a.setAttribute("aria-label", "Watch how"); const img = el("img"); img.src = "https://i.ytimg.com/vi/" + l.trim().slice(-11) + "/mqdefault.jpg"; img.alt = ""; img.loading = "lazy"; img.width = 120; img.height = 68; a.append(img, el("span", "", "▶")); item.appendChild(a); } continue; }
-      if (/^🚶/.test(l)) { card.appendChild(el("p", "walk", l.trim())); continue; }
-      const m = l.match(/^(?:\d️⃣|[0-9]️?⃣)\s*(.*)$/u);
-      if (m) {
-        const parts = m[1].split("→"); item = el("div", "ex"); item.appendChild(el("strong", "", parts[0].trim()));
-        if (parts[1]) item.appendChild(el("span", "sets", parts[1].trim())); card.appendChild(item); continue;
-      }
-      if (/^→/.test(l) && item) { item.appendChild(el("span", "sets", l.replace(/^→\s*/, ""))); continue; }
-    }
-    out.appendChild(card);
-  });
-  out.appendChild(el("p", "hint", "Rest or walk on the other days. Send me a ✅ on WhatsApp after every session."));
+function dayName(t) { return t.replace(/^DAY \d+\s*[–-]\s*/, "").replace(/FULL BODY|UPPER|LOWER/g, w => w[0] + w.slice(1).toLowerCase()).replace(/^(Upper|Lower)\b(?! body)/, "$1 body"); }
+function fromProgramme(key) {
+  const { head, days } = parse(P[key]), B = window.KAMLIFE_BUILD;
+  return {
+    id: key, name: "", place: { gym: "At the gym", db: "Home dumbbells", multi: "Home multi-gym", trojan: "Home multi-gym" }[key.split("-")[0]],
+    rules: head.filter(l => /^(Goal|Focus|Kit|Sets|Reps|Rest|Cardio|Effort|Heavier|Heaviest|When|Swap|Days)/.test(l)),
+    days: days.map(d => {
+      const items = []; let walk = "";
+      d.lines.forEach((l, i) => {
+        if (/^🚶/.test(l)) walk = l.replace(/^🚶\s*/, "").trim();
+        const m = l.match(/^(?:\d️⃣|[0-9]️?⃣)\s*(.*)$/u); if (!m) return;
+        const parts = m[1].split("→"), next = d.lines.slice(i + 1, i + 4);
+        const sets = (parts[1] || (next.find(x => /^→/.test(x)) || "").replace(/^→/, "")).trim();
+        const link = next.find(x => /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(x.trim()));
+        const it = B.enrich(parts[0].trim(), link ? link.trim().slice(-11) : "", +(/^\d/.exec(sets) || [3])[0], key);
+        if (it) { it.reps = sets.replace(" x ", " of "); items.push(it); }
+      });
+      return { title: dayName(d.title), items, walk };
+    })
+  };
+}
+function fromBuild(hash, now) {
+  const B = window.KAMLIFE_BUILD, cfg = B && B.decode(hash); if (!cfg) return null;
+  const p = B.build(cfg, now || new Date()), walk = p.gym ? "30 min incline walk on the treadmill" : "30 min walk, outside or on your treadmill";
+  return { id: hash.replace(/^#/, "").split("-").slice(0, 2).join("-"), name: p.name, place: p.place,
+    rules: ["Effort: The last 2 reps must be HARD, but clean form on every rep.", "Heavier: All sets hit 12 with good form? Add weight next session.", "Rest: 90 seconds between sets.", "Swap: Machine taken, or you don't have it? Do ANY version of the same move. Same sets, never skip it 👌", "Cardio: " + walk[0].toUpperCase() + walk.slice(1) + " after every session. It counts in your steps."],
+    days: p.days.map(d => ({ title: d.title, walk, items: d.items.map(i => ({ ...i, reps: i.sets + " sets of 10–12" + (/split|lunge|one-arm|single-leg|kickback|step-up/i.test(i.name) ? " each side" : "") })) })) };
+}
+function render(now) {
+  const out = document.getElementById("programme"), lead = document.getElementById("lead"), picked = document.getElementById("picked"); out.textContent = ""; picked.hidden = true;
+  const key = fromHash(location.hash, now), plan = key ? fromProgramme(key) : fromBuild(location.hash, now), own = /^#k-/.test(location.hash);
+  document.body.classList.toggle("only-train", !!plan && !own);
+  if (!plan) { lead.textContent = location.hash ? "This link has changed. Message Koketso on WhatsApp for your new one 👌" : "Your programme link comes from Koketso on WhatsApp 👌"; return; }
+  lead.textContent = "Your food, your training, and answers any time. Keep it pinned in our chat 📌";
+  window.KAMLIFE_TRAIN.show(out, plan);
 }
 if (typeof document !== "undefined") {
-  const go = () => render(fromHash(location.hash));
+  const go = () => render();
   window.addEventListener("hashchange", go); go();
 }
