@@ -349,6 +349,9 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
     bad.size === 0 && lost.length === 0 && app.fromBuild("#t-f3osgzz", jan) === null && !/Seated Calf/.test(Object.values(w.KAMLIFE_PROGRAMMES).join("")));
 }
 
+// 23 Dec: YouTube's big pictures carry black bars, so the training page crops them out.
+check("the big exercise pictures show no black bars", (readFileSync("client/public/plan/index.html", "utf8").match(/\.t-(?:now|stage) img\{[^}]*scale\(1\.35\)/g) || []).length === 2);
+
 // 28 Nov: the "men" programme trained legs one day a week and the "women" one trained upper body one day a week.
 // Every programme (2, 3 or 4 days, any setup) must train every major muscle on at least 2 days a week.
 {
