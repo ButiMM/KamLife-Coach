@@ -31,7 +31,7 @@ const payHtml = readFileSync("client/public/pay/index.html", "utf8");
 check("the results row holds a multiple of three, so it never leaves an empty hole on wide screens", (() => { const line = startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))); return line.length > 0 && (line.split("{img:").length - 1 + line.split("{video:").length - 1) % 3 === 0; })());
 check("the client results are one swipe row, not nine full screens (23 Dec: they took half the page)", /\.v-results\{display:flex;[^}]*overflow-x:auto/.test(readFileSync("client/public/start/index.html", "utf8")));
 check("the start page no longer says billing is on the 1st", !startJs.includes("before the 1st"));
-check("the first screen has one start button and every start button opens question 1 (22 Nov rebuild: every start button says Start on WhatsApp)", /for\(const id of \["begin","begin2","begin3","begin4","begin5"\]\)\{const b=document\.getElementById\(id\);if\(b\)b\.onclick=\(\)=>visit\("goal"\);\}/.test(startJs) && !/data-goal=/.test(startJs) && (startJs.match(/startBtn\("begin"/g)||[]).length===1 && (startJs.match(/startBtn\("begin\d?","Start on WhatsApp"/g)||[]).length===5);
+check("the first screen has one start button and every start button opens question 1 (22 Nov rebuild: every start button says Start on WhatsApp)", /for\(const id of \["begin","begin2","begin3","begin4"\]\)\{const b=document\.getElementById\(id\);if\(b\)b\.onclick=\(\)=>visit\("goal"\);\}/.test(startJs) && !/data-goal=/.test(startJs) && (startJs.match(/startBtn\("begin"/g)||[]).length===1 && (startJs.match(/startBtn\("begin\d?","Start on WhatsApp"/g)||[]).length===4);
 check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R450 is for new clients from January", startJs.includes("Join by 31 December to keep R250") && payHtml.includes("Join by 31 December to keep R250") && !startJs.includes("30 November") && !payHtml.includes("30 November"));
 check("a starter who is offered \"Message the coach\" also gets the About-you screen, so her WhatsApp message says who she is (22 Nov: 16 of 140 test paths arrived without name or place)", /function needsAbout\(r\)\{return \["FIT_OPEN","FIT_FULL"\]\.includes\(r\.outcome\)\|\|\(r\.outcome==="STARTER"&&!!r\.door\);\}/.test(startJs) && startJs.includes("needsAbout(routeAnswers(answers,spotsOpen))"));
 check("the pay page carries the same brand line as the start page", payHtml.includes("Real people. Real life. Real progress.") && !payHtml.includes("Accountability"));
@@ -60,7 +60,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
   {
     // 18 Dec (founder): the first screen carried a huge "R250" and "6am" that read as prices and opening times,
     // and the rebuild had cut the client reviews to two. All six show; the hero says who's coached, not the price.
-    const hero = startJs.slice(startJs.indexOf('<section class="v-hero">'), startJs.indexOf("</section>", startJs.indexOf('<section class="v-hero">')));
+    const hero = startJs.slice(startJs.indexOf('<section class="hero v-hero"'), startJs.indexOf("</section>", startJs.indexOf('<section class="hero v-hero"')));
     check("the first screen says hundreds of clients are coached, shows no price or hours, and the page shows all six client reviews", hero.includes("Hundreds of clients, coached personally by me on WhatsApp.") && !hero.includes("6am") && !hero.includes("R${PRICE}") && startJs.includes("+testimonialsHtml(CLIENT_QUOTES)") && (startJs.match(/consent:true/g) || []).length >= 6 && startJs.includes("Meet your coach.") && startJs.includes("Your first six months."));
   }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
@@ -155,12 +155,12 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   const w: any = {};
   for (const f of ["programmes", "build"]) new Function("window", readFileSync(`client/public/plan/${f}.js`, "utf8"))(w);
   const app = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn { fromProgramme };")(w);
-  const engine = readFileSync("client/public/plan/man/src/moves.js", "utf8"), missing = new Set<string>();
-  const need = (man: string, who: string) => { if (!new RegExp(`\\b${man}: `).test(engine) || !["f", "m"].every(s => existsSync(`client/public/plan/man/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
+  const missing = new Set<string>();
+  const need = (man: string, who: string) => { if (!["f", "m"].every(s => existsSync(`client/public/plan/gym/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
   for (const v of w.KAMLIFE_BUILD.library) need(v.v, v.n);
   for (const k of Object.keys(w.KAMLIFE_PROGRAMMES)) for (const d of app.fromProgramme(k).days) for (const i of d.items) { need(i.man, i.name); for (const a of i.alts) need(a.man, a.name); }
   const served = ["programmes.js", "build.js", "app.js", "train.js", "index.html"].map(f => readFileSync("client/public/plan/" + f, "utf8")).join("");
-  check(`every exercise has our own mannequin, and no page links to YouTube${missing.size ? ` (missing: ${[...missing].slice(0, 4).join("; ")})` : ""}`, missing.size === 0 && !/youtu|ytimg/i.test(served));
+  check(`every exercise is shown in the KamLife gym for women and men, and no page links to YouTube${missing.size ? ` (missing: ${[...missing].slice(0, 4).join("; ")})` : ""}`, missing.size === 0 && !/youtu|ytimg/i.test(served));
 }
 
 // 6 Dec: clients had to tap through the plan page every time, and could switch to any programme. Now only Koketso's link opens a programme, and the page has nothing to switch with.
@@ -347,7 +347,6 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
 }
 
 // 23 Dec: many clients are on cheap phones, so the mannequin drops its own detail when it can't keep up.
-check("the mannequin lowers its detail on a slow phone", /avg < 42/.test(readFileSync("client/public/plan/man/src/stage.js", "utf8")) && /setPixelRatio\(\.8\)/.test(readFileSync("client/public/plan/man/man.js", "utf8")));
 
 // 23 Dec (founder): the programme is built from the exact machines she has. Whatever mix she has, she is only given moves she can do.
 {
