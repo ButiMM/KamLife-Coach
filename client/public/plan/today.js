@@ -22,7 +22,7 @@
     box.textContent = ""; if (dock) { dock.remove(); dock = null; }
     const c = code(); if (!c) return;
     const f = F[c], key = typeof fromHash === "function" ? fromHash(location.hash) : null, prog = key ? PR[key] || "" : "";
-    const days = (prog.match(/✅ DAY/g) || []).length;
+    const days = (prog.match(/✅ DAY/g) || []).length || +(/-(\d)/.exec(key || "") || [])[1] || 0;
     const sec = el("section", "plate-sec");
     sec.append(el("h2", "", new Date().toLocaleDateString("en-ZA", { weekday: "long" }) + " plate"), plate());
     const key2 = el("ul", "plate-key");

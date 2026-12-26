@@ -155,12 +155,25 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   const w: any = {};
   for (const f of ["programmes", "build"]) new Function("window", readFileSync(`client/public/plan/${f}.js`, "utf8"))(w);
   const app = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn { fromProgramme };")(w);
-  const engine = readFileSync("client/public/plan/man/src/moves.js", "utf8"), missing = new Set<string>();
-  const need = (man: string, who: string) => { if (!new RegExp(`\\b${man}: `).test(engine) || !["f", "m"].every(s => existsSync(`client/public/plan/man/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
+  const missing = new Set<string>();
+  const need = (man: string, who: string) => { if (!["f", "m"].every(s => existsSync(`client/public/plan/gym/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
   for (const v of w.KAMLIFE_BUILD.library) need(v.v, v.n);
   for (const k of Object.keys(w.KAMLIFE_PROGRAMMES)) for (const d of app.fromProgramme(k).days) for (const i of d.items) { need(i.man, i.name); for (const a of i.alts) need(a.man, a.name); }
   const served = ["programmes.js", "build.js", "app.js", "train.js", "index.html"].map(f => readFileSync("client/public/plan/" + f, "utf8")).join("");
-  check(`every exercise has our own mannequin, and no page links to YouTube${missing.size ? ` (missing: ${[...missing].slice(0, 4).join("; ")})` : ""}`, missing.size === 0 && !/youtu|ytimg/i.test(served));
+  check(`every exercise is shown in the KamLife gym for women and men, and no page links to YouTube${missing.size ? ` (missing: ${[...missing].slice(0, 4).join("; ")})` : ""}`, missing.size === 0 && !/youtu|ytimg/i.test(served));
+}
+
+// 26 Dec: a woman on 4 dumbbell days, 2 gym days or an ordinary home gym was shown the men's programme and the man's figure.
+{
+  const w: any = { KAMLIFE_CLIENTS: { w0m3n444: { p: "db-4-f" } } };
+  for (const f of ["programmes", "build"]) new Function("window", readFileSync(`client/public/plan/${f}.js`, "utf8"))(w);
+  const app = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn { fromHash, fromProgramme, fromBuild };")(w);
+  const jan = new Date(2027, 0, 5), dec = new Date(2026, 11, 5), wrong: string[] = [];
+  for (const kit of ["gym", "db", "multi", "none"]) for (const n of [2, 3, 4]) for (const sx of ["", "-f"]) {
+    const key = app.fromHash(`#${kit}-${n}${sx}`, jan), plan = key && (w.KAMLIFE_PROGRAMMES[key] ? app.fromProgramme(key) : app.fromBuild(key, jan));
+    if (!plan || plan.sex !== (sx ? "f" : "m") || plan.days.length !== n || plan.days.some((d: any) => d.items.length < 5)) wrong.push(`${kit}-${n}${sx}`);
+  }
+  check(`every kind of client has a full programme with the right figure${wrong.length ? ` (wrong: ${wrong.join(", ")})` : ""}`, wrong.length === 0 && app.fromHash("#k-w0m3n444", dec) === "db-3-f" && app.fromHash("#k-w0m3n444", jan) === "db-4-f");
 }
 
 // 6 Dec: clients had to tap through the plan page every time, and could switch to any programme. Now only Koketso's link opens a programme, and the page has nothing to switch with.
@@ -228,7 +241,7 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
 // and back in January by itself, and only changes for her when he changes her programme.
 {
   const w: any = { KAMLIFE_CLIENTS: { t3st4me: { p: "gym-4" }, w0m3n9: { p: "db-4" } } };
-  new Function("window", readFileSync("client/public/plan/programmes.js", "utf8"))(w);
+  for (const f of ["programmes", "build"]) new Function("window", readFileSync(`client/public/plan/${f}.js`, "utf8"))(w);
   const fromHash = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn fromHash;")(w);
   const dec = new Date("2026-12-10T10:00:00"), jan = new Date("2027-01-12T10:00:00");
   const ok = fromHash("#k-t3st4me", dec) === "gym-3" && fromHash("#k-t3st4me", jan) === "gym-4" && fromHash("#k-w0m3n9", dec) === "db-3" && fromHash("#k-nobody1", dec) === null
@@ -347,7 +360,6 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
 }
 
 // 23 Dec: many clients are on cheap phones, so the mannequin drops its own detail when it can't keep up.
-check("the mannequin lowers its detail on a slow phone", /avg < 42/.test(readFileSync("client/public/plan/man/src/stage.js", "utf8")) && /setPixelRatio\(\.8\)/.test(readFileSync("client/public/plan/man/man.js", "utf8")));
 
 // 23 Dec (founder): the programme is built from the exact machines she has. Whatever mix she has, she is only given moves she can do.
 {
@@ -380,7 +392,12 @@ check("the mannequin lowers its detail on a slow phone", /avg < 42/.test(readFil
   const P = w.KAMLIFE_PROGRAMMES as Record<string, string>;
   for (const setup of ["gym", "multi", "db"]) for (const days of [2, 3, 4]) {
     const text = P[`${setup}-${days}`];
-    if (!text) { short.push(`${setup}-${days} missing`); continue; }
+    if (!text) { // built from our own library
+      new Function("window", readFileSync("client/public/plan/build.js", "utf8"))(w);
+      const B = w.KAMLIFE_BUILD, week = B.build({ sex: "m", days, eq: ({ gym: "g", multi: "m", db: "d" } as any)[setup], keep: true }, new Date(2027, 0, 5)).days;
+      for (const m of NEED) { const on = week.filter((d: any) => d.items.some((i: any) => B.slots[i.slot].hits.some((h: string) => h.toLowerCase() === m))).length; if (on < 2) short.push(`${setup}-${days}: ${m} on ${on} day(s)`); }
+      continue;
+    }
     const dayBlocks = text.split("✅ DAY").slice(1);
     if (dayBlocks.length !== days) short.push(`${setup}-${days} has ${dayBlocks.length} days`);
     const n: Record<string, number> = Object.fromEntries(NEED.map(m => [m, 0]));

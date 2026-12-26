@@ -4,9 +4,9 @@
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const btn = (c, x, go) => { const b = el("button", c, x); b.type = "button"; b.onclick = go; return b; };
   const icon = d => { const s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p); return s; };
-  const pic = (man, big) => { const i = el("img"); i.src = "/plan/man/" + plan.sex + "/" + man + ".webp"; i.alt = ""; i.width = i.height = 560; if (!big) i.loading = "lazy"; return i; };
+  const pic = (man, big) => { const i = el("img"); i.src = "/plan/gym/" + plan.sex + "/" + man + (big ? "" : "_s") + ".webp"; i.alt = ""; i.width = 720; i.height = 900; if (!big) i.loading = "lazy"; return i; };
   const MUSCLES = ["Glutes", "Quads", "Hamstrings", "Calves", "Back", "Chest", "Shoulders", "Biceps", "Triceps"];
-  let root = null, plan = null, day = 0, sheet = null, at = 0, way = null, rest = 0, tick = null, state = null, going = false;
+  let root = null, plan = null, day = 0, sheet = null, at = 0, way = null, rest = 0, tick = null, state = null;
 
   const today = () => new Date().toLocaleDateString("en-CA");
   const mem = () => "kl-t-" + plan.id;
@@ -41,14 +41,21 @@
     t.append(h); root.append(t);
   }
 
-  let engine = null, live = null, turn = 0;
-  const need = () => engine || (engine = new Promise((ok, bad) => { const s = el("script"); s.src = "/plan/man/man.js"; s.onload = () => ok(window.KAMLIFE_MAN); s.onerror = () => { engine = null; s.remove(); bad(); }; document.head.append(s); }));
-  const quiet = () => { turn++; if (live) { live.dispose(); live = null; } };
-  function stage(man, name) {
-    quiet(); const mine = turn, s = el("div", "t-stage"), box = el("div", "t-man"), slow = btn("t-slow", "Slow motion", () => { const on = slow.getAttribute("aria-pressed") !== "true"; slow.setAttribute("aria-pressed", on); live.slow(on); });
-    box.setAttribute("role", "img"); box.setAttribute("aria-label", "The " + name + ", shown by our 3D coach"); slow.hidden = true; slow.setAttribute("aria-pressed", "false"); s.append(pic(man, true), box, slow);
-    need().then(K => mine === turn && K.mount(box, man, plan.sex)).then(m => { if (!m) return; if (mine !== turn) { m.dispose(); return; } live = m; slow.hidden = false; s.classList.add("on"); s.append(el("p", "t-hint", "Drag to turn")); }, () => {});
-    return s;
+  function coach(s, v, video) {
+    const lines = v.how.concat(v.no), box = el("div", "t-cap"), p = el("p", "t-x"), dots = el("div", "t-dots"); let k = -1, last = 0, timer = null;
+    lines.forEach(() => dots.append(el("i"))); box.setAttribute("aria-hidden", "true"); box.append(p, dots); s.append(box);
+    const say = n => { k = n % lines.length; p.textContent = lines[k]; p.classList.toggle("no", k === lines.length - 1); p.classList.remove("in"); void p.offsetWidth; p.classList.add("in"); [...dots.children].forEach((d, i) => d.classList.toggle("on", i === k)); };
+    say(0); box.onclick = () => { say(k + 1); if (video) last = video.currentTime; };
+    if (video) video.ontimeupdate = () => { const t = video.currentTime; if (t + 0.5 < last) say(k + 1); last = t; };
+    else timer = setInterval(() => { if (!s.isConnected) { clearInterval(timer); return; } say(k + 1); }, 4000);
+  }
+  function stage(man, name, move) {
+    const s = el("div", "t-stage"); s.append(pic(man, true));
+    if (!(window.KAMLIFE_CLIPS || {})[plan.sex]?.includes(man)) { coach(s, move); return s; }
+    const v = el("video"), slow = btn("t-slow", "Slow motion", () => { const on = slow.getAttribute("aria-pressed") !== "true"; slow.setAttribute("aria-pressed", on); v.playbackRate = on ? 0.45 : 1; });
+    v.muted = v.loop = v.playsInline = v.autoplay = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-label", "The " + name + ", shown in the KamLife gym"); v.src = "/plan/gym/" + plan.sex + "/" + man + ".mp4";
+    slow.setAttribute("aria-pressed", "false"); slow.hidden = true; v.onplaying = () => { s.classList.add("on"); slow.hidden = false; }; v.onclick = () => { v.paused ? v.play() : v.pause(); };
+    s.append(v, slow); coach(s, move, v); const go = v.play(); if (go) go.catch(() => {}); return s;
   }
   function label() { const items = plan.days[day].items; return rest ? "Rest " + rest + "s" : full(at) && at + 1 >= items.length ? "Finish" : "Next"; }
   function bar() {
@@ -67,18 +74,19 @@
   function next() { if (rest) { stop(); redraw(plan.days[day].items[at].sets); return; } if (at + 1 < plan.days[day].items.length) { at++; way = null; fill(true); } else history.back(); }
   function fill(move) {
     const it = plan.days[day].items[at], v = way || it; stop(); sheet.textContent = ""; sheet.setAttribute("aria-label", v.name);
-    const c = btn("t-close", null, () => history.back()); c.setAttribute("aria-label", "Back to the day"); c.append(icon("M15 5l-7 7 7 7"));
+    const c = btn("t-close", null, () => history.back()); c.setAttribute("aria-label", "Back to the day"); c.append(icon("M6 6l12 12M18 6L6 18"));
     const b = el("div", "t t-body" + (move ? " t-in" : "")); b.append(el("h2", "t-x", v.name), el("p", "t-sub", it.reps + ". " + it.muscle + "." + (!way && it.note ? " " + it.note[0].toUpperCase() + it.note.slice(1) + "." : "")));
     const ol = el("ol", "t-steps"); v.how.forEach(h => ol.append(el("li", "", h))); b.append(el("h3", "t-x", "How to do it"), ol);
     const f = el("div", "t-feel"); [["Feel it here", it.feel], ["Watch out", it.no]].forEach(([k, x]) => { const p = el("p"); p.append(el("span", "", k), document.createTextNode(x)); f.append(p); }); b.append(f);
     if (it.alts.length) { b.append(el("h3", "t-x", "Can’t do this one? Do one of these.")); [it].concat(it.alts).filter(x => x.name !== v.name).forEach(x => { const a = btn("t-alt", null, () => { way = x === it ? null : x; fill(true); }), s = el("span", "", x.name); if (x === it || x.need) s.append(el("small", "", x.need || "Back to your main one")); a.append(pic(x.man), s); b.append(a); }); }
-    sheet.append(c, stage(v.man, v.name), b, bar()); sheet.scrollTop = 0; c.focus({ preventScroll: true });
+    const q = el("a", "t-ask", "Not sure? Ask Koketso on WhatsApp"); q.href = WA + "?text=" + encodeURIComponent("Day " + (day + 1) + ", " + v.name + ": "); q.target = "_blank"; q.rel = "noopener"; b.append(q);
+    sheet.append(c, stage(v.man, v.name, { how: v.how, no: it.no }), b, bar()); sheet.scrollTop = 0; c.focus({ preventScroll: true });
   }
   function open(i) {
     at = i; way = null; sheet = el("div", "t-sheet"); sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); document.body.append(sheet);
     document.body.style.overflow = "hidden"; history.pushState({ kl: 1 }, ""); fill(true);
   }
-  function shut() { if (!sheet) return; stop(); quiet(); sheet.remove(); sheet = null; document.body.style.overflow = ""; draw(); const b = root.querySelectorAll(".t-list button")[at]; if (b) { b.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true }); } }
+  function shut() { if (!sheet) return; stop(); sheet.remove(); sheet = null; document.body.style.overflow = ""; draw(); const b = root.querySelectorAll(".t-list button")[at]; if (b) { b.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true }); } }
   window.addEventListener("popstate", shut);
   document.addEventListener("keydown", e => {
     if (!sheet) return; if (e.key === "Escape") { history.back(); return; } if (e.key !== "Tab") return;
@@ -86,7 +94,6 @@
   });
   function show(out, p) {
     root = out; plan = p; state = load(); day = Object.keys(state.done).length ? +Object.keys(state.done).pop().split(".")[0] : (state.last + 1) % p.days.length; if (!p.days[day]) day = 0; draw();
-    if (!going) { going = true; setTimeout(() => need().catch(() => {}), 2500); }
   }
   window.KAMLIFE_TRAIN = { show };
 })();
