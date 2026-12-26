@@ -1,0 +1,2 @@
+"use strict";
+window.KAMLIFE_CLIPS = {"f": ["bagrow", "bentrow", "bridge", "bridgedb", "cablesquat", "calfdb", "calfpress", "chestpress", "curlcable", "curldb", "dbpress", "facepull", "floorpress", "frontsquat", "goblet", "hack", "hammer", "hipthrust", "kickback", "lateral", "lateralcable", "legcurl", "legext", "legpress", "lyingcurl", "onearm", "overhead", "pecdeck", "pulldown", "pushdown", "rdl", "rdlcable", "rearfly", "rearflydb", "rowclose", "rowwide", "shoulderpress", "split", "splitchair", "stepup", "upright"], "m": ["chestpress", "dbpress"]};

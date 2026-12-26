@@ -1,16 +1,19 @@
 "use strict";
 const P = window.KAMLIFE_PROGRAMMES || {};
 const C = window.KAMLIFE_CLIENTS || {};
+const KITS = { gym: "g", db: "d", multi: "m", none: "" };
+const builds = key => { const m = /^(gym|db|multi|none)-([234])(-f)?$/.exec(key || ""); return m && !P[key] && window.KAMLIFE_BUILD ? { sex: m[3] ? "f" : "m", days: +m[2], eq: KITS[m[1]], keep: true } : null; };
+const opens = key => !!key && !!(P[key] || builds(key));
 function forDate(key, now) {
-  const m = /^(gym|db|multi|trojan)-([234])(?:-([mf]))?$/.exec(key || ""); if (!m) return null;
+  const m = /^(gym|db|multi|trojan|none)-([234])(?:-([mf]))?$/.exec(key || ""); if (!m) return null;
   if (now.getMonth() !== 11 || m[2] === "3") return key;
-  const three = m[3] && P[m[1] + "-3-" + m[3]] ? m[1] + "-3-" + m[3] : m[1] + "-3";
-  return P[three] ? three : key;
+  const three = m[3] && opens(m[1] + "-3-" + m[3]) ? m[1] + "-3-" + m[3] : m[1] + "-3";
+  return opens(three) ? three : key;
 }
 function fromHash(h, now) {
   const s = String(h || ""), k = /^#?k-([a-z0-9]{6,12})$/.exec(s);
-  if (k) { const c = C[k[1]]; const key = c && (c.dec === 4 ? c.p : forDate(c.p, now || new Date())); return key && P[key] ? key : null; }
-  const m = /^#?((?:gym|db|multi|trojan)-[234](?:-[mf])?)$/.exec(s); return m && P[m[1]] ? m[1] : null;
+  if (k) { const c = C[k[1]]; const key = c && (c.dec === 4 ? c.p : forDate(c.p, now || new Date())); return opens(key) ? key : null; }
+  const m = /^#?((?:gym|db|multi|trojan|none)-[234](?:-[mf])?)$/.exec(s); return m && opens(m[1]) ? m[1] : null;
 }
 function parse(text) {
   const lines = text.split("\n"); const head = []; const days = []; let cur = null;
@@ -43,7 +46,7 @@ function fromProgramme(key) {
   };
 }
 function fromBuild(hash, now) {
-  const B = window.KAMLIFE_BUILD, cfg = B && B.decode(hash); if (!cfg) return null;
+  const B = window.KAMLIFE_BUILD, cfg = B && (builds(hash) || B.decode(hash)); if (!cfg) return null;
   const p = B.build(cfg, now || new Date()), walk = p.gym ? "30 min incline walk on the treadmill" : "30 min walk, outside or on your treadmill";
   return { id: hash.replace(/^#/, "").split("-").slice(0, 2).join("-"), sex: p.sex, name: p.name, place: p.place,
     rules: ["Effort: The last 2 reps must be HARD, but clean form on every rep.", "Heavier: All sets hit 12 with good form? Add weight next session.", "Rest: 90 seconds between sets.", "Swap: Machine taken, or you don't have it? Do ANY version of the same move. Same sets, never skip it 👌", "Cardio: " + walk[0].toUpperCase() + walk.slice(1) + " after every session. It counts in your steps."],
@@ -51,7 +54,7 @@ function fromBuild(hash, now) {
 }
 function render(now) {
   const out = document.getElementById("programme"), lead = document.getElementById("lead"), picked = document.getElementById("picked"); out.textContent = ""; picked.hidden = true;
-  const key = fromHash(location.hash, now), plan = key ? fromProgramme(key) : fromBuild(location.hash, now), own = /^#k-/.test(location.hash);
+  const key = fromHash(location.hash, now), plan = P[key] ? fromProgramme(key) : fromBuild(key || location.hash, now), own = /^#k-/.test(location.hash);
   document.body.classList.toggle("only-train", !!plan && !own);
   if (!plan) { lead.textContent = location.hash ? "This link has changed. Message Koketso on WhatsApp for your new one 👌" : "Your programme link comes from Koketso on WhatsApp 👌"; return; }
   lead.textContent = "Your food, your training, and answers any time. Keep it pinned in our chat 📌";
