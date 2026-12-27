@@ -69,6 +69,13 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     const hero = startJs.slice(startJs.indexOf('<section class="hero v-hero"'), startJs.indexOf("</section>", startJs.indexOf('<section class="hero v-hero"')));
     check("the first screen says hundreds of clients are coached, shows no price or hours, and the page shows all six client reviews", hero.includes("Hundreds of clients, coached personally by me on WhatsApp.") && !hero.includes("6am") && !hero.includes("R${PRICE}") && startJs.includes("+testimonialsHtml(CLIENT_QUOTES)") && (startJs.match(/consent:true/g) || []).length >= 6 && startJs.includes("Meet your coach.") && startJs.includes("Lose it."));
   }
+  {
+    // 27 Dec: two links open the new page (workout, body, food, year, ask). Everyone else stays on theirs, and every picture it asks for must exist.
+    const L = "client/public/plan/link/", sent = (hash: string) => { let to = ""; const w: any = { addEventListener() {} }; new Function("window", "location", readFileSync("client/public/plan/go.js", "utf8"))(w, { hash, search: "", replace: (u: string) => { to = u; } }); return to; };
+    const js = readFileSync(L + "link.js", "utf8"), foods = [...js.matchAll(/\/plan\/link\/food\/([a-z0-9_]+)\.webp/g)].map((x) => x[1]);
+    check("only the two links asked for open the new page, with their code kept, and its pictures are there", sent("#k-3o9q18s9") === "/plan/link/#k-3o9q18s9" && sent("#k-ougqjmwh") === "/plan/link/#k-ougqjmwh" && sent("#k-3twc91j9") === "" && sent("") === ""
+      && ["m_00", "f_00", "km_00", "kf_00", "s_m0", "s_f8", "x_m0", "x_f5"].every((f) => existsSync(L + "body/" + f + ".webp")) && foods.every((f) => existsSync(L + "food/" + f + ".webp")) && !/Preview|In this preview/.test(js));
+  }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
   check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
