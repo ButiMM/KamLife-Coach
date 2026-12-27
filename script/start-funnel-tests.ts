@@ -38,6 +38,8 @@ check("the start page no longer says billing is on the 1st", !startJs.includes("
 }
 check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R450 is for new clients from January", startJs.includes("Join by 31 December to keep R250") && payHtml.includes("Join by 31 December to keep R250") && !startJs.includes("30 November") && !payHtml.includes("30 November"));
 check("nobody reaches WhatsApp without saying who they are (22 Nov: 16 of 140 test paths arrived without name or place)", startJs.includes('link.addEventListener("click",e=>{if(!youReady()){e.preventDefault();return;}') && startJs.includes("youHtml(a)+"));
+check("the payment link shares and loads from kamlife.co.za only, so it never looks like a scam (27 Dec)", !payHtml.includes("railway.app") && payHtml.includes('property="og:url" content="https://www.kamlife.co.za/pay"') && !payHtml.includes("fonts.googleapis"));
+check("the pay page says what happens after paying, and that another bank can take a day or two", ["What happens next", "I send you your programme.", "You send me your first meal.", "a working day or two"].every(x => payHtml.includes(x)));
 check("the pay page carries the same brand line as the start page", payHtml.includes("Real people. Real life. Real progress.") && !payHtml.includes("Accountability"));
 
 // kamlife.co.za opens on the /start page, not the Coach K app.
@@ -122,6 +124,7 @@ check("page watch names the biggest drop-off", sum.todaySoFar.biggestDrop?.from 
   const r = page.routeAnswers(who, true), m = page.messageFor(who, r);
   check("the WhatsApp message opens with who she is, says what she wants, how she trains and eats, and carries her programme code",
     m.startsWith("Hi Coach 👋🏾 I'm Lerato (woman, 25-34), based in Accra. I did the KamLife check.") && ["Focus: Glutes", "At a gym, 3–4 days now", "Weekends, braais and eating out", "Home-cooked, meat and veg", "just looking", "Price: seen it"].every(x => m.includes(x)) && /p-f4g/.test(m));
+  check("someone who hasn't trained in a while is told we start light, next to her first session", page.renderOutcome({ outcome: "FIT_OPEN", grade: "C" }, { ...who, med: "none", now: "0" }).includes("We start LIGHT") && !page.renderOutcome({ outcome: "FIT_OPEN", grade: "A" }, { ...who, med: "none" }).includes("We start LIGHT"));
   check("someone on weight-loss medicine from her doctor reaches the coach with her doctor kept in charge", r.outcome === "FIT_OPEN" && page.renderOutcome(r, who).includes("Keep your doctor in the loop") && /MED/.test(m));
   check("someone not training yet, and someone who only wants a programme, both reach the coach", page.routeAnswers({ ...who, med: "none", now: "0" }, true).outcome === "FIT_OPEN" && page.routeAnswers({ ...who, med: "none", commit: "trainonly" }, true).outcome === "FIT_OPEN" && page.routeAnswers({ ...who, med: "none", commit: "no" }, true).outcome === "NOT_READY");
 }
