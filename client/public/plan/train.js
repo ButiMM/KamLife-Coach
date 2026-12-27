@@ -49,13 +49,41 @@
     if (video) video.ontimeupdate = () => { const t = video.currentTime; if (t + 0.5 < last) say(k + 1); last = t; };
     else timer = setInterval(() => { if (!s.isConnected) { clearInterval(timer); return; } say(k + 1); }, 4000);
   }
+  const VERB = { rowwide: "Pull", rowclose: "Pull", onearm: "Pull", pulldown: "Pull", chestpress: "Push", shoulderpress: "Push", pushdown: "Push", legcurl: "Curl", curlcable: "Curl", hammer: "Curl", legext: "Straighten", lateralcable: "Lift", rearfly: "Open", pecdeck: "Squeeze in", kickback: "Kick back", hipthrust: "Drive up", calf: "Rise", split: "Drive up", legpress: "Drive", rdl: "Stand tall" };
+  const LOWER_FIRST = ["split", "legpress", "rdl"];
+  function reps(range, week) {
+    const all = String(range).replace(/^\d+ sets? of /, "").match(/\d+/g) || [10, 12], low = +all[0], top = +(all[1] || all[0]), hard = week === 5 ? 3 : week === 0 || week === 6 ? 1 : 2;
+    const grind = (n, of) => n > of - hard ? (week === 0 || week === 6 ? 1.4 : [2.6, 2, 1.5][of - n]) : 1;
+    const set = (of, heavy) => [1, 2, 0].concat([2, 1, 0].map(k => of - k)).filter((n, i, l) => l.indexOf(n) === i).map(n => ({ n, of, heavy, slow: n ? grind(n, of) * (heavy ? 1.15 : 1) : 1 }));
+    const left = week === 0 || week === 6 ? "Stop here, with 2–3 reps still in you." : week === 5 ? "That’s the set. Nothing left, form never broke." : "Stop here, 1–2 reps short of failing.";
+    return [{ reps: set(top, false), end: top + " clean reps.", say: left + " All your sets hit " + top + "? Next time you add weight." }, { reps: set(low, true), end: low + " reps, heavier.", say: "Now build it back up to " + top + ". That’s how you grow." }];
+  }
+  function drive(s, v, man, range, week) {
+    const box = el("div", "t-cap t-live"), load = el("div", "t-load"), big = el("p", "t-x"), cue = el("span"), sets = reps(range, week), down = LOWER_FIRST.includes(man); let at = 0, k = 0, last = 0, resting = false, was = "";
+    box.setAttribute("aria-hidden", "true"); box.append(load, big, cue); s.append(box);
+    const fill = () => { load.textContent = ""; for (let i = 0; i < 3 + at; i++) load.append(el("i", at && i === 3 ? "new" : "")); };
+    const put = (a, b) => { if (a + b !== was) { was = a + b; big.textContent = a; cue.textContent = b; } };
+    fill();
+    const step = () => {
+      if (!s.isConnected) return; requestAnimationFrame(step); if (resting || !v.duration || v.paused) return;
+      const p = v.currentTime / v.duration, r = sets[at].reps[k], slowmo = s.dataset.slow ? 0.5 : 1;
+      if (p < last - 0.5) { last = p; if (++k >= sets[at].reps.length) { resting = true; v.pause(); put(sets[at].end, sets[at].say); k = 0; setTimeout(() => { at = 1 - at; resting = false; fill(); v.play().catch(() => {}); }, 4200); return; } }
+      last = p;
+      const lifting = down ? p >= 0.76 : p < 0.33, holding = down ? p >= 0.47 && p < 0.76 : p >= 0.33 && p < 0.59;
+      const from = down ? 0 : 0.59, to = down ? 0.47 : 1, took = Math.min(2, Math.floor((p - from) / (to - from) * 3));
+      v.playbackRate = Math.max(0.2, (lifting ? 1.1 / r.slow : holding ? 1.7 : 0.6) * slowmo);
+      put(r.n ? "Rep " + r.n + " of " + r.of : "Same speed, every rep", lifting ? r.slow > 1.3 ? VERB[man] + ". It’s slow, keep going. Same form." : VERB[man] + ". Strong." : holding ? down ? "Bottom. Stay tight." : "Hold it. Squeeze." : "Lower it slowly. " + ["Three", "Two", "One"][took]);
+    };
+    requestAnimationFrame(step);
+  }
   function stage(man, name, move) {
     const s = el("div", "t-stage"); s.append(pic(man, true));
     if (!(window.KAMLIFE_CLIPS || {})[plan.sex]?.includes(man)) { coach(s, move); return s; }
     const v = el("video"), slow = btn("t-slow", "Slow motion", () => { const on = slow.getAttribute("aria-pressed") !== "true"; slow.setAttribute("aria-pressed", on); v.playbackRate = on ? 0.45 : 1; });
     v.muted = v.loop = v.playsInline = v.autoplay = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-label", "The " + name + ", shown in the KamLife gym"); v.src = "/plan/gym/" + plan.sex + "/" + man + ".mp4";
     slow.setAttribute("aria-pressed", "false"); slow.hidden = true; v.onplaying = () => { s.classList.add("on"); slow.hidden = false; }; v.onclick = () => { v.paused ? v.play() : v.pause(); };
-    s.append(v, slow); coach(s, move, v); const go = v.play(); if (go) go.catch(() => {}); return s;
+    const live = plan.week != null && VERB[man]; if (live) slow.onclick = () => { const on = slow.getAttribute("aria-pressed") !== "true"; slow.setAttribute("aria-pressed", on); s.dataset.slow = on ? 1 : ""; };
+    s.append(v, slow); if (live) drive(s, v, man, plan.days[day].items[at].reps, plan.week); else coach(s, move, v); const go = v.play(); if (go) go.catch(() => {}); return s;
   }
   function label() { const items = plan.days[day].items; return rest ? "Rest " + rest + "s" : full(at) && at + 1 >= items.length ? "Finish" : "Next"; }
   function bar() {
@@ -95,5 +123,5 @@
   function show(out, p) {
     root = out; plan = p; state = load(); day = Object.keys(state.done).length ? +Object.keys(state.done).pop().split(".")[0] : (state.last + 1) % p.days.length; if (!p.days[day]) day = 0; draw();
   }
-  window.KAMLIFE_TRAIN = { show };
+  window.KAMLIFE_TRAIN = { reps, show, next: () => plan ? plan.days[day].title.replace(/ \(.*$/, "").toLowerCase() : "" };
 })();
