@@ -69,6 +69,19 @@ footer{max-width:620px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-righ
 .a-row{display:flex;gap:8px}.a-pic{display:grid;place-items:center;width:52px;background:#1e2d4d;border-radius:14px;font-size:22px;cursor:pointer}.a-send{flex:1}
 .a-koketso{display:block;margin:14px 0 0;color:#c9d2e3;font-size:14px;text-align:center}
 .only-train,.only-train header{background:#0b0a0b}.only-train main>h1,.only-train main>.lead{display:none}.only-train footer{color:#9d948f;background:#0b0a0b}
+#year:not(:empty){background:#0f1b33;color:#fff;color-scheme:dark;margin:0 calc(50% - 50vw) 18px;padding:30px 0 34px;scroll-margin-top:0}
+.y{max-width:620px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px))}
+.has-year main>h1,.has-year main>.lead{display:none}.has-year header{padding-bottom:0}
+.y h1{font-weight:900;font-stretch:72%;font-size:clamp(48px,15vw,68px);line-height:.9;margin:0 0 12px}.y-who{font-size:18px;line-height:1.45;margin:0;color:#dbe2ef;text-wrap:pretty}
+.y-bar{position:relative;display:flex;align-items:center;gap:5px;height:148px;margin:26px 0 0}.y-bar:before{content:"";position:absolute;left:-18px;right:-18px;top:50%;height:10px;margin-top:-5px;background:#8995ad}
+.y-bar button{position:relative;flex:1;min-width:0;height:var(--h);border:0;border-radius:9px;background:#2b3d63;color:#fff;font:900 22px Archivo,sans-serif;font-stretch:75%;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:yload .5s cubic-bezier(.2,0,0,1) backwards;animation-delay:calc(var(--i)*55ms)}
+@keyframes yload{from{transform:translateX(100vw)}}.y-bar .past{background:#fff;color:#0f1b33}.y-bar .now{background:var(--ember);color:#0f1b33}.y-bar [aria-pressed=true]{outline:3px solid #fff;outline-offset:3px}
+.y-week{min-height:104px;margin:18px 0 0}.y-week strong{display:block;font-weight:900;font-stretch:75%;font-size:27px;line-height:1.05}.y-week p{margin:6px 0 0;font-size:17px;color:#dbe2ef}
+.y-note{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#fff;color:#0f1b33;font-weight:650}
+.y-list{margin:22px 0 0}.y-list details{border-top:1px solid #33466d}.y-list details:last-child{border-bottom:1px solid #33466d}
+.y-list summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;cursor:pointer;list-style:none;font-weight:900;font-stretch:75%;font-size:23px;line-height:1.1}.y-list summary::-webkit-details-marker{display:none}.y-list summary:after{content:"+";font-size:28px;line-height:1;color:var(--ember)}.y-list [open] summary:after{content:"–"}
+.y-list ul{margin:0 0 18px;padding:0;list-style:none}.y-list li{padding:7px 0;font-size:16px;line-height:1.45;color:#dbe2ef}.y-list li b{display:block;color:#fff}
+@media (prefers-reduced-motion:reduce){.y-bar button{animation:none}}
 #programme:not(:empty){background:#0b0a0b;color:#fff;color-scheme:dark;margin:0 calc(50% - 50vw);padding:26px 0 44px}
 .t{max-width:620px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px))}
 .t button,.t-sheet button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -100,6 +113,7 @@ footer{max-width:620px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-righ
 <h1>Your programme</h1>
 <p class="lead" id="lead"></p>
 <p class="picked" id="picked" hidden></p>
+<div id="year"></div>
 <div id="today"></div>
 <div id="ask"></div>
 <div id="my" aria-live="polite"></div>
@@ -109,12 +123,14 @@ footer{max-width:620px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-righ
 <script src="/plan/programmes.js"></script>
 <script src="/plan/clients.js"></script>
 <script src="/plan/food.js"></script>
+<script src="/plan/years.js"></script>
 <script src="/plan/build.js"></script>
 <script src="/plan/gym/clips.js"></script>
 <script src="/plan/train.js"></script>
 <script src="/plan/app.js"></script>
 <script src="/plan/my.js"></script>
 <script src="/plan/ask.js"></script>
+<script src="/plan/year.js"></script>
 <script src="/plan/today.js"></script>
 </body>
 </html>

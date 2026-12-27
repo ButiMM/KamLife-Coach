@@ -31,7 +31,7 @@
     sec.append(el("p", "plate-week", days ? `This week: ${days} sessions, any days that suit you, with a 30 min walk after each 🚶` : "Move every day: a 30 min walk counts 🚶"));
     box.append(sec);
     dock = el("nav", "dock"); dock.setAttribute("aria-label", "Your page");
-    [["M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z", "Today", "today"], ["M4 5h16v11H10l-5 4v-4H4z", "Ask", "ask"], f ? ["M5 8h14l-1.5 12h-11zM9 8a3 3 0 0 1 6 0", "Food", "f-food"] : null, ["M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12", "Training", "programme"]].filter(Boolean).forEach(([ic, t, id]) => {
+    [(window.KAMLIFE_YEARS || {})[c] ? ["M5 4h14v17H5zM5 9h14M9 2v4M15 2v4", "Year", "year"] : null, ["M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z", "Today", "today"], ["M4 5h16v11H10l-5 4v-4H4z", "Ask", "ask"], f ? ["M5 8h14l-1.5 12h-11zM9 8a3 3 0 0 1 6 0", "Food", "f-food"] : null, ["M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12", "Training", "programme"]].filter(Boolean).forEach(([ic, t, id]) => {
       const a = el("a"); a.href = "#" + id; const svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); path.setAttribute("d", ic); svg.append(path); a.append(svg, document.createTextNode(t)); a.dataset.to = id;
       a.onclick = e => { e.preventDefault(); const n = document.getElementById(id); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }); };
       dock.append(a);
@@ -39,7 +39,7 @@
     document.body.append(dock);
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) dock.querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.to === e.target.id)); }), { rootMargin: "-40% 0px -55% 0px" });
-      ["today", "ask", "f-food", "programme"].forEach(id => { const n = document.getElementById(id); if (n) io.observe(n); });
+      ["year", "today", "ask", "f-food", "programme"].forEach(id => { const n = document.getElementById(id); if (n) io.observe(n); });
     }
   }
   window.addEventListener("hashchange", () => setTimeout(render)); setTimeout(render);
