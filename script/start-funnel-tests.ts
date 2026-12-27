@@ -122,6 +122,7 @@ check("page watch names the biggest drop-off", sum.todaySoFar.biggestDrop?.from 
   const r = page.routeAnswers(who, true), m = page.messageFor(who, r);
   check("the WhatsApp message opens with who she is, says what she wants, how she trains and eats, and carries her programme code",
     m.startsWith("Hi Coach 👋🏾 I'm Lerato (woman, 25-34), based in Accra. I did the KamLife check.") && ["Focus: Glutes", "At a gym, 3–4 days now", "Weekends, braais and eating out", "Home-cooked, meat and veg", "just looking", "Price: seen it"].every(x => m.includes(x)) && /p-f4g/.test(m));
+  check("someone who hasn't trained in a while is told we start light, next to her first session", page.renderOutcome({ outcome: "FIT_OPEN", grade: "C" }, { ...who, med: "none", now: "0" }).includes("We start LIGHT") && !page.renderOutcome({ outcome: "FIT_OPEN", grade: "A" }, { ...who, med: "none" }).includes("We start LIGHT"));
   check("someone on weight-loss medicine from her doctor reaches the coach with her doctor kept in charge", r.outcome === "FIT_OPEN" && page.renderOutcome(r, who).includes("Keep your doctor in the loop") && /MED/.test(m));
   check("someone not training yet, and someone who only wants a programme, both reach the coach", page.routeAnswers({ ...who, med: "none", now: "0" }, true).outcome === "FIT_OPEN" && page.routeAnswers({ ...who, med: "none", commit: "trainonly" }, true).outcome === "FIT_OPEN" && page.routeAnswers({ ...who, med: "none", commit: "no" }, true).outcome === "NOT_READY");
 }
