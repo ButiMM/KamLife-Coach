@@ -58,7 +58,7 @@ function render(now) {
   document.body.classList.toggle("only-train", !!plan && !own);
   if (!plan) { lead.textContent = location.hash ? "This link has changed. Message Koketso on WhatsApp for your new one 👌" : "Your programme link comes from Koketso on WhatsApp 👌"; return; }
   lead.textContent = "Your food, your training, and answers any time. Keep it pinned in our chat 📌";
-  window.KAMLIFE_TRAIN.show(out, plan);
+  window.KAMLIFE_TRAIN.show(out, own && window.KAMLIFE_YEAR ? window.KAMLIFE_YEAR.fit(plan, location.hash.slice(3), now) : plan);
 }
 if (typeof document !== "undefined") {
   const go = () => render();
