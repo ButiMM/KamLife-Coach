@@ -38,6 +38,8 @@ check("the start page no longer says billing is on the 1st", !startJs.includes("
 }
 check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R450 is for new clients from January", startJs.includes("Join by 31 December to keep R250") && payHtml.includes("Join by 31 December to keep R250") && !startJs.includes("30 November") && !payHtml.includes("30 November"));
 check("nobody reaches WhatsApp without saying who they are (22 Nov: 16 of 140 test paths arrived without name or place)", startJs.includes('link.addEventListener("click",e=>{if(!youReady()){e.preventDefault();return;}') && startJs.includes("youHtml(a)+"));
+check("the payment link shares and loads from kamlife.co.za only, so it never looks like a scam (27 Dec)", !payHtml.includes("railway.app") && payHtml.includes('property="og:url" content="https://www.kamlife.co.za/pay"') && !payHtml.includes("fonts.googleapis"));
+check("the pay page says what happens after paying, and that another bank can take a day or two", ["What happens next", "I send you your programme.", "You send me your first meal.", "a working day or two"].every(x => payHtml.includes(x)));
 check("the pay page carries the same brand line as the start page", payHtml.includes("Real people. Real life. Real progress.") && !payHtml.includes("Accountability"));
 
 // kamlife.co.za opens on the /start page, not the Coach K app.
