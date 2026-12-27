@@ -10,7 +10,7 @@
   let thread = null, input = null, send = null, busy = false;
 
   function shrink(file) {
-    return new Promise((ok, bad) => { const img = new Image(); img.onload = () => { const s = Math.min(1, 1024 / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : bad(), "image/jpeg", 0.82); URL.revokeObjectURL(img.src); }; img.onerror = bad; img.src = URL.createObjectURL(file); });
+    return new Promise((ok, bad) => { const img = new Image(); img.onload = () => { const s = Math.min(1, 1024 / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : bad(), "image/jpeg", 0.82); }; img.onerror = bad; const r = new FileReader(); r.onerror = bad; r.onload = () => { img.src = r.result; }; r.readAsDataURL(file); });
   }
   function bubble(q, a, to) {
     const t = el("div", "a-turn"); t.append(el("p", "a-q", q));
