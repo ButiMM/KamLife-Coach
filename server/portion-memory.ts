@@ -454,6 +454,8 @@ export function adjustFoodsForSegment(foods: SAFood[], segText: string, personal
         if (vagueQty) break;
       }
     }
+    // The table's pap and samp portion is ONE cooked cup (27 Dec). A plate of either is nearer a cup and a half.
+    if (/^(Pap \(stiff|Samp$)/.test(f.name) && /\bplates?\s+(?:of\s+)?(?:pap|samp)\b/i.test(normText)) quantity *= 1.5;
     quantity = quantity * sizeMultiplier;
     // ADAPTIVE PORTION (2026-07-17): when the client stated NO amount and NO size word,
     // their own median portion of this food (portion-memory, >=3 logs, clamped) beats
