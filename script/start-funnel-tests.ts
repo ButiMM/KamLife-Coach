@@ -116,6 +116,7 @@ check("page watch names the biggest drop-off", sum.todaySoFar.biggestDrop?.from 
   for (const med of ["refer", "unsure", "minor"]) check(`"${med}" stops straight after the health question, before coaching or price`, ["MEDICAL", "GUARDIAN"].includes(page.routeAnswers({ med }, true).outcome));
   check("the health question still names pregnancy, heart, surgery, eating disorders and under 18", /pregnant.*heart condition.*recent surgery.*eating disorder/.test(Q.med.find((o: any) => o[0] === "refer")[1]) && /under 18/.test(Q.med.find((o: any) => o[0] === "minor")[1]));
   check("the page speaks to South Africans about the food they eat (27 Dec, founder)", ["On the South African food you already eat.", "Keep your pap.", "Pap and chicken", "The braai", "Seven colours"].every(x => startJs.includes(x)) && Q.eat[0][1].startsWith("Pap"));
+  check("picking Woman after Man drops the chest answer, from the first screen too (PR 852 review)", (startJs.match(/setSex\(b\.dataset\.sex\)/g) || []).length === 2 && !/answers\.sex=b\.dataset/.test(startJs));
   check("every body part can light up on both figures", Q.focus.every((o: any) => ["f", "m"].every(x => existsSync(`client/public/start/body/${x}-${o[0]}.webp`))));
   const who = { sex: "f", goal: "shape", focus: ["glutes"], now: "3-4", can: "4", kit: "gym", need: ["weekends"], eat: "cook", move: "sit", med: "glp", commit: "ready", start: "looking", name: "Lerato M", age: "25-34", place: "Accra" };
   const r = page.routeAnswers(who, true), m = page.messageFor(who, r);
