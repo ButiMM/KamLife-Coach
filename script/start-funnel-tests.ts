@@ -316,12 +316,20 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   const weeks = at(2026, 11, 27).before && at(2026, 11, 28).week === 0 && at(2027, 0, 3).week === 0 && at(2027, 0, 4).week === 1 && at(2027, 1, 14).week === 6 && at(2027, 1, 15).week === 0 && at(2027, 1, 15).round === 2;
   const bad = Object.entries(w.KAMLIFE_YEARS as Record<string, any>).filter(([c, y]) => {
     const key = app.fromHash("#k-" + c, new Date(2026, 11, 28)), plan = key && w.KAMLIFE_PROGRAMMES[key] && app.fromProgramme(key);
-    return !plan || key !== w.KAMLIFE_CLIENTS[c].p || new Date(y.start + "T12:00:00").getDay() !== 1 || y.parts.length < 4
+    return !plan || key !== w.KAMLIFE_CLIENTS[c].p || new Date(y.start + "T12:00:00").getDay() !== 1 || y.road.length !== 4 || y.first.length !== 3
       || plan.days.some((d: any) => d.items.some((x: any) => /incline/i.test(x.name) !== /incline/.test(x.man) || /single-arm|one-arm/i.test(x.name) !== /onearm/.test(x.man)))
       || plan.days.map((d: any) => d.items.length).join() !== "7,5,7,5" || plan.days.some((d: any, i: number) => i % 2 && d.items.some((x: any) => /Chest|Back|Shoulders|Biceps|Triceps/.test(x.muscle)));
   }).map(([c]) => c);
   const sets = (now: Date) => w.KAMLIFE_YEAR.fit(app.fromProgramme("gym-4-back-f"), "ougqjmwh", now).days[0].items[0];
   const eased = sets(new Date(2026, 11, 28)).sets === 2 && sets(new Date(2027, 0, 4)).sets === 3 && sets(new Date(2027, 1, 10)).reps === "2 sets of 10–12";
+  const off: string[] = [];
+  for (const [c, y] of Object.entries(w.KAMLIFE_YEARS as Record<string, any>)) for (const m of Object.keys(w.KAMLIFE_YEAR.MEAT)) for (const k of Object.keys(w.KAMLIFE_YEAR.CARB)) for (let kg = y.fuel.min; kg <= y.fuel.max; kg += 0.5) {
+    const e = w.KAMLIFE_YEAR.eat(y.fuel, kg, m, k); if (Math.abs(e.total - e.kcal) > 100 || Math.abs(e.totalProtein - e.protein) > 9) off.push(`${c} ${kg}kg ${m} ${k}: ${Math.round(e.total)}/${e.kcal}, ${Math.round(e.totalProtein)}/${e.protein}`);
+  }
+  new Function("window", "document", "history", "localStorage", readFileSync("client/public/plan/train.js", "utf8"))(Object.assign(w, { addEventListener() {} }), { addEventListener() {} }, {}, {});
+  const R = w.KAMLIFE_TRAIN.reps, build = R("3 sets of 6–10", 2), ease = R("2 sets of 10–12", 0);
+  check("the exercise clip shows a real set: last reps slower, then heavier for fewer reps", build[0].reps.at(-1).n === 10 && build[0].reps.at(-1).slow > build[0].reps.at(-2).slow && build[0].reps[0].slow === 1 && build[1].reps.at(-1).n === 6 && build[1].reps.at(-1).heavy && ease[0].reps.at(-1).slow < build[0].reps.at(-1).slow);
+  check(`the meals on a client's link add up to the calories and protein shown${off.length ? ` (${off.length} off, e.g. ${off.slice(0, 4).join("; ")})` : ""}`, off.length === 0);
   check(`a client's link opens the year on the right week, with the full programme${bad.length ? ` (wrong: ${bad.join(", ")})` : ""}`,
     weeks && eased && bad.length === 0 && checks(S)[0].getMonth() === 2 && checks(S)[0].getDate() === 22 && !/[0-9]{9,}|diagnos|medicat/i.test(readFileSync("client/public/plan/years.js", "utf8")));
 }
