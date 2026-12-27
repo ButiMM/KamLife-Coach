@@ -443,5 +443,12 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   check("new clients see R250 until 31 December and R450 from 1 January, on the start and pay pages", priceOn("2026-12-31T23:59:00+02:00") === "250 R700" && priceOn("2027-01-01T00:01:00+02:00") === "450 R1,200" && /if\(NEW_YEAR\)\{[\s\S]*"R450"[\s\S]*You keep R250 a month/.test(payJs) && payHtml.includes("You still pay R250 a month."));
 }
 
+// 27 Dec: three moves were listed as moving clips before their files were there, so those moves would have stayed still.
+{
+  const list = JSON.parse(readFileSync("client/public/plan/gym/clips.js", "utf8").replace(/^[^{]*/, "").replace(/;?\s*$/, "")) as Record<string, string[]>;
+  const gone = Object.entries(list).flatMap(([sex, ids]) => ids.map(id => `${sex}/${id}.mp4`)).filter(f => !existsSync(`client/public/plan/gym/${f}`));
+  check(`every move listed as a moving clip has its file${gone.length ? ` (missing: ${gone.join(", ")})` : ""}`, list.f.length > 0 && gone.length === 0);
+}
+
 console.log(failed ? `\n${failed} failed` : "\nstart-funnel-tests: all passed");
 process.exit(failed ? 1 : 0);
