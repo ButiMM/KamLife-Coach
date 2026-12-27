@@ -17,7 +17,7 @@
     yoghurt: ["plain yoghurt", 0.63, 0.05, n => n + "g plain yoghurt"], tomato: ["tomato", 20, 1, () => "tomato"], avo: ["avocado", 120, 1.5, () => "half a small avocado"]
   };
   const MEAT = { Chicken: [1.65, 0.31, 100], Mince: [2.2, 0.26, 100], Hake: [0.95, 0.2, 120], Pilchards: [1.4, 0.17, 120] };
-  const CARB = { Rice: [1.3, 0.027, 160, "cup", "cups"], Pap: [1.2, 0.027, 200, "cup", "cups"], "Sweet potato": [0.9, 0.02, 150, "medium", "medium"], Potato: [0.87, 0.02, 150, "medium", "medium"] };
+  const CARB = { Rice: [1.3, 0.027, 160, "cup", "cups"], Pap: [1, 0.02, 200, "cup", "cups"], "Sweet potato": [0.9, 0.02, 150, "medium", "medium"], Potato: [0.87, 0.02, 150, "medium", "medium"] };
   const SIDE = [90, 3];
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const local = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
