@@ -317,10 +317,13 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   const bad = Object.entries(w.KAMLIFE_YEARS as Record<string, any>).filter(([c, y]) => {
     const key = app.fromHash("#k-" + c, new Date(2026, 11, 28)), plan = key && w.KAMLIFE_PROGRAMMES[key] && app.fromProgramme(key);
     return !plan || key !== w.KAMLIFE_CLIENTS[c].p || new Date(y.start + "T12:00:00").getDay() !== 1 || y.parts.length < 4
+      || plan.days.some((d: any) => d.items.some((x: any) => /incline/i.test(x.name) !== /incline/.test(x.man) || /single-arm|one-arm/i.test(x.name) !== /onearm/.test(x.man)))
       || plan.days.map((d: any) => d.items.length).join() !== "7,5,7,5" || plan.days.some((d: any, i: number) => i % 2 && d.items.some((x: any) => /Chest|Back|Shoulders|Biceps|Triceps/.test(x.muscle)));
   }).map(([c]) => c);
+  const sets = (now: Date) => w.KAMLIFE_YEAR.fit(app.fromProgramme("gym-4-back-f"), "ougqjmwh", now).days[0].items[0];
+  const eased = sets(new Date(2026, 11, 28)).sets === 2 && sets(new Date(2027, 0, 4)).sets === 3 && sets(new Date(2027, 1, 10)).reps === "2 sets of 10–12";
   check(`a client's link opens the year on the right week, with the full programme${bad.length ? ` (wrong: ${bad.join(", ")})` : ""}`,
-    weeks && bad.length === 0 && checks(S)[0].getMonth() === 2 && checks(S)[0].getDate() === 22 && !/[0-9]{9,}|diagnos|medicat/i.test(readFileSync("client/public/plan/years.js", "utf8")));
+    weeks && eased && bad.length === 0 && checks(S)[0].getMonth() === 2 && checks(S)[0].getDate() === 22 && !/[0-9]{9,}|diagnos|medicat/i.test(readFileSync("client/public/plan/years.js", "utf8")));
 }
 
 // 28 Nov: the site promised "90 days to make it stick" and said "EFT only" while the pay page takes cards.

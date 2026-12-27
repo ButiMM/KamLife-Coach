@@ -18,6 +18,15 @@
     const gone = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - local(start)) / DAY);
     return gone < 0 ? { before: true, week: 0, round: 1 } : { before: false, week: Math.floor(gone / 7) % 7, round: Math.floor(gone / 49) + 1 };
   }
+  function fit(plan, code, now) {
+    const y = (window.KAMLIFE_YEARS || {})[code]; if (!y) return plan;
+    const { week } = where(y.start, now || new Date());
+    plan.days.forEach(d => d.items.forEach(i => {
+      const n = week === 6 ? Math.ceil(i.sets / 2) : week === 0 && y.firstSets ? Math.min(i.sets, y.firstSets) : i.sets;
+      if (n !== i.sets) { i.reps = i.reps.replace(/^\d+ sets?/, n + (n === 1 ? " set" : " sets")); i.sets = n; }
+    }));
+    return plan;
+  }
   const checks = start => [1, 2, 3, 4].map(n => { const d = local(start); d.setDate(d.getDate() + n * 84); return d; });
   function render() {
     box.textContent = "";
@@ -37,6 +46,6 @@
     all.forEach(([t, rows], i) => { const d = el("details"), ul = el("ul"); d.open = i === 0; d.append(el("summary", "", t)); rows.forEach(([a, b]) => { const li = el("li"); li.append(el("b", "", a), document.createTextNode(b)); ul.append(li); }); d.append(ul); list.append(d); });
     root.append(list); box.append(root);
   }
-  window.KAMLIFE_YEAR = { where, checks };
+  window.KAMLIFE_YEAR = { where, checks, fit };
   if (box) { window.addEventListener("hashchange", render); render(); }
 })();
