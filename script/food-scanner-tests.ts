@@ -322,6 +322,14 @@ test("real foods.ts: '2 chicken livers' scales up, never collapses to ~0", async
   assert.ok(scaledKcal > 100, `expected a real calorie count for 2 livers, got ${scaledKcal}`);
 });
 
+test("a cooked cup of pap or samp is priced cooked, not dry", () => {
+  for (const [food, top] of [["pap", 220], ["samp", 260]] as const) {
+    const f = scanForSAFoods(food)[0];
+    assert.ok(f, `${food} should be in the SA DB`);
+    assert.ok(f.typicalPortionCalories > 150 && f.typicalPortionCalories <= top, `${food}: 200g cooked came out at ${f.typicalPortionCalories} kcal`);
+  }
+});
+
 if (failed > 0) {
   console.error(`\nfood-scanner-tests: ${passed} passed, ${failed} FAILED\n${failures.join("\n")}`);
   process.exit(1);
