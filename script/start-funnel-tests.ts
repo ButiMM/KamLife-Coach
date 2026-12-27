@@ -71,9 +71,9 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
   }
   {
     // 27 Dec: two links open the new page (workout, body, food, year, ask). Everyone else stays on theirs, and every picture it asks for must exist.
-    const L = "client/public/plan/link/", sent = (hash: string, search = "?new") => { let to = ""; const w: any = { addEventListener() {} }; new Function("window", "location", readFileSync("client/public/plan/go.js", "utf8"))(w, { hash, search, replace: (u: string) => { to = u; } }); return to; };
+    const L = "client/public/plan/link/", sent = (hash: string, search = "") => { let to = ""; const w: any = { addEventListener() {} }; new Function("window", "location", readFileSync("client/public/plan/go.js", "utf8"))(w, { hash, search, replace: (u: string) => { to = u; } }); return to; };
     const js = readFileSync(L + "link.js", "utf8"), foods = [...js.matchAll(/\/plan\/link\/food\/([a-z0-9_]+)\.webp/g)].map((x) => x[1]);
-    check("the pinned links stay on the gym page, only the two asked for can preview the new one, and its pictures are there", sent("#k-3o9q18s9") === "/plan/link/#k-3o9q18s9" && sent("#k-ougqjmwh") === "/plan/link/#k-ougqjmwh" && sent("#k-3twc91j9") === "" && sent("") === "" && sent("#k-3o9q18s9", "") === ""
+    check("only the two links asked for open the joined page, with their code kept, and its pictures are there", sent("#k-3o9q18s9") === "/plan/link/#k-3o9q18s9" && sent("#k-ougqjmwh") === "/plan/link/#k-ougqjmwh" && sent("#k-3twc91j9") === "" && sent("") === "" && sent("#k-3o9q18s9", "?old") === ""
       && ["m_00", "f_00", "km_00", "kf_00", "s_m0", "s_f8", "x_m0", "x_f5"].every((f) => existsSync(L + "body/" + f + ".webp")) && foods.every((f) => existsSync(L + "food/" + f + ".webp")) && !/Preview|In this preview/.test(js));
   }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
