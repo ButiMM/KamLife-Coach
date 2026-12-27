@@ -15,7 +15,7 @@
   nav.forEach(b => b.onclick = () => go(b.dataset.p)); window.addEventListener("popstate", e => { const t = e.state && e.state.tab; if (t && t !== cur && !document.querySelector(".win")) { go(t, true); if (t === "me") me(); } });
   const sex = /-f$/.test(CL.p) ? "f" : "m";
   const lg = Math.log10, near = (v, n) => Math.round(v / n) * n, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DAY = 864e5, com = n => Math.round(n).toLocaleString("en-US");
-  const DEF = { m: { cm: 178, kg: YR.fuel.kg, waist: 86, neck: 40 }, f: { cm: 165, kg: YR.fuel.kg, waist: 74, neck: 32, hip: 98 } }, mine = mem.get("kl-body2-" + sex, null), BODY = Object.assign({}, DEF[sex], mine || {});
+  const DEF = { m: { cm: 178, kg: YR.fuel.kg, waist: 86, neck: 40 }, f: { cm: 165, kg: YR.fuel.kg, waist: 74, neck: 32, hip: 98 } }, oldKg = (trainMem("kl-kg-" + CODE) || {}).kg, mine = mem.get("kl-body2-" + sex, null), BODY = Object.assign({}, DEF[sex], mine || (oldKg ? { kg: oldKg } : {}));
   const LIM = { cm: [130, 215], kg: [35, 250], waist: [50, 200], neck: [25, 60], hip: [60, 200] };
   const GOAL = Object.assign({ to: BODY.kg + (YR.fuel.gain ? 3 : 0), span: "y", scale: "none" }, mem.get("kl-goal-" + sex, {})), keepG = () => mem.set("kl-goal-" + sex, GOAL);
   let known = !!mine; const START_NOTE = "This body and these numbers are a starting guess. Put in your weight and tape below and they become yours.";
