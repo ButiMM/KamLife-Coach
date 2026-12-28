@@ -22,9 +22,9 @@
   const topRep = it => +(String(it.reps).replace(/^\d+ sets? of /, "").match(/\d+/g) || [12]).slice(0, 2).pop(), wkday = i => when(i) && when(i) === DAYN[new Date().getDay()] ? when(i) + ". " : "";
   const nowWeek = () => { const Y = window.KAMLIFE_YEAR, w = Y.where(yr.start, new Date()); return { n: w.week, t: (yr.weeks || [])[w.week] || Y.WEEKS[w.week] }; };
   const mins = () => Math.round(items().reduce((n, _, i) => n + sets(i) * 2.2 + 1, 5) / 5) * 5;
-  const fresh = m => NEW[plan.sex].includes(m), src = (m, s) => (fresh(m) ? "/plan/t/" : "/plan/gym/") + plan.sex + "/" + m + (s ? "_s" : fresh(m) ? "_a" : "");
-  const pic = (m, s) => { const i = el("img"); i.src = src(m, s) + ".webp"; i.alt = ""; if (s) i.loading = "lazy"; return i; };
-  const reps = it => short ? it.reps.replace(/^\d+ sets?/, "2 sets") : it.reps;
+  const SAME = { calfpress: "legpress" }, real = m => { const o = plan.sex === "f" ? "m" : "f", q = SAME[m] || m, x = [plan.sex, o].find(k => NEW[k].includes(q)); return x ? { p: "/plan/t/" + x + "/" + q, two: q === m } : null; }, src = (m, s) => { const r = real(m); return r ? r.p + (s ? "_s" : "_a") : "/plan/plate/s/gym"; };
+  const pic = (m, s) => { const i = el("img"); i.src = src(m, s) + ".webp"; i.alt = ""; if (s) i.loading = "lazy"; if (!real(m)) i.className = "none"; return i; };
+  const reps = it => (short ? it.reps.replace(/^\d+ sets?/, "2 sets") : it.reps).replace("–", "\u2060–\u2060");
   const awake = async on => { try { if (on && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request("screen"); lock.onrelease = () => { lock = null; }; } else if (!on && lock) { await lock.release(); lock = null; } } catch (e) { lock = null; } };
   const halt = () => { clearInterval(tick); tick = null; left = 0; }, top = () => window.scrollTo(0, 0);
   const stepOf = m => BIG.includes(m) ? 5 : 2.5, wipe = () => { if (cur >= 0) { SY[cur] = window.scrollY; last = cur; cur = -1; push(); } $.textContent = ""; };
@@ -63,10 +63,10 @@
     const it = items()[at], v = way || it; wipe(); const o = el("div", "one"), vd = el("div", "vid"), say = el("div", "say"), ps = v.how.map((t, i) => el("p", i ? "" : "in", t)); say.setAttribute("aria-hidden", "true"); say.append(...ps);
     const b1 = el("div", "bar1"), r1 = el("div"), pg = el("div", "pg"); r1.append(logo(), bt("", "Close", back)); items().forEach((_, i) => { const x = el("i", full(i) ? "on" : i === at ? "half" : ""); if (i === at && !full(i)) x.style.setProperty("--p", got(i) / sets(i) * 100 + "%"); pg.append(x); }); b1.append(r1, pg);
     const row = el("div", "krow"); row.append(el("p", "kc", reps(it) + ". " + it.muscle + ".")); vd.append(pic(v.man)); let k = 0; const line = n => { if (n === k) return; k = n; ps.forEach((x, i) => { x.className = i === n ? "in" : ""; }); };
-    if (fresh(v.man)) {
-      const f = pic(v.man), tag = el("div", "sf"), a = el("span", "on", "Start"), b = el("span", "", "Finish"); f.src = "/plan/t/" + plan.sex + "/" + v.man + "_b.webp"; f.className = "fin"; tag.append(a, b); vd.append(f); row.append(tag); vd.setAttribute("role", "img"); vd.setAttribute("aria-label", v.name + ", start and finish");
+    const shot = real(v.man); if (shot && shot.two) {
+      const f = pic(v.man), tag = el("div", "sf"), a = el("span", "on", "Start"), b = el("span", "", "Finish"); f.src = shot.p + "_b.webp"; f.className = "fin"; tag.append(a, b); vd.append(f); row.append(tag); vd.setAttribute("role", "img"); vd.setAttribute("aria-label", v.name + ", start and finish");
       let n = 0, z = 0, stop = false; const flip = () => { if (!vd.isConnected) return clearInterval(z); if (stop || !f.complete || !f.naturalWidth) return; n++; const up = n % 2; vd.classList.toggle("end", !!up); a.className = up ? "" : "on"; b.className = up ? "on" : ""; if (!up) line(n / 2 % v.how.length); }; z = setInterval(flip, 1500); vd.onclick = () => { stop = !stop; if (!stop) flip(); };
-    } else if (((window.KAMLIFE_CLIPS || {})[plan.sex] || []).includes(v.man)) { const c = el("video"); c.muted = c.loop = c.playsInline = c.autoplay = true; c.setAttribute("muted", ""); c.setAttribute("playsinline", ""); c.src = src(v.man) + ".mp4"; c.setAttribute("aria-label", v.name + ", start and finish"); c.onplaying = () => vd.classList.add("on"); let turn = 0, last = 0; c.ontimeupdate = () => { const t = c.currentTime / (c.duration || 4); if (t < last - .5) turn = (turn + 1) % v.how.length; last = t; line(turn); }; c.onclick = () => { c.paused ? c.play() : c.pause(); }; vd.append(c); if (calm) c.autoplay = c.loop = false; else { const g = c.play(); if (g) g.catch(() => {}); } }
+    } else if (!shot) { const o = el("ol", "stp"), ls = v.how.slice(0, 4).map(x => el("li", "", x)); o.append(...ls); vd.classList.add("bare"); vd.append(o); say.hidden = true; ls[0].className = "on"; let z = 0; const y = setInterval(() => { if (!vd.isConnected) return clearInterval(y); z = (z + 1) % ls.length; ls.forEach((x, i) => { x.className = i === z ? "on" : ""; }); }, 3200); }
     else { const z = setInterval(() => { if (!vd.isConnected) return clearInterval(z); line((k + 1) % v.how.length); }, 4000); }
     const bd = el("div", "bd"); bd.append(el("h2", "", v.name), row, say);
     if (at === 0 && !got(0)) { const w = el("p", "nt"); w.append(el("b", "", "Warm up first. "), "Five minutes walking, then one easy set of this."); bd.append(w); }
