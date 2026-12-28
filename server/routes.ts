@@ -266,6 +266,7 @@ async function routeMessage(phone: string, message: string, mediaUrl?: string, m
       return `🚀 *Running build*\nCommit: *${sha}* (${process.env.RAILWAY_GIT_BRANCH || "main"})\nBooted: ${bootAt} SAST · up ${Math.max(1, Math.round(process.uptime() / 60))} min\nEngine: ENGINE_LIVE=*${engine}*\n\n*Live self-test* (the running code checking itself now):\n• freelance-advice probe → ${mark(freelance)}\n• muscle-confusion myth probe → ${mark(myth)}\n• Meal card → ${cardOk ? "✅ font loaded, image URL valid" : `⚠️ ${!cardFontLoaded ? "font NOT loaded (card text blank)" : "APP_URL missing https:// (card leaks as a link)"}`}\n\n${freelance && myth ? "The engine fix is LIVE." : "⚠️ Engine fix NOT live yet — give Railway a minute and send *version* again."}`;
     }
 
+    if (/^(?:my )?links$/i.test(m.trim())) return (await import("./link-keep")).linksReply();
     // Founder reports: engagement, surface, audit (defects), outcomes (results), selfcheck (what's off).
     if (/^(?:engagement|retention|who.?s quiet|drop.?off)$/i.test(m.trim())) return await (await import("./audit/engagement-command")).engagementCommand();
     if (/^(?:surface|features?|what.?s used)$/i.test(m.trim())) return await (await import("./audit/surface-command")).surfaceCommand();
@@ -943,6 +944,7 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
     registerHealthSyncRoutes,
     registerWorkoutViewerRoutes,
     registerMyKamlifeRoutes,
+    registerLinkKeepRoutes,
   } = await import("./routes/index");
   const { registerAdminMetrics } = await import("./routes/admin-metrics");
   const { registerAdminOutcomes } = await import("./routes/admin-outcomes");
@@ -974,6 +976,7 @@ export async function registerRoutes(server: Server, app: Express): Promise<void
   registerHealthSyncRoutes(app);
   registerWorkoutViewerRoutes(app);
   registerMyKamlifeRoutes(app);
+  registerLinkKeepRoutes(app);
 
   // Routes now in server/routes/*.ts:
   //   routes/auth.ts      — /api/auth/login
