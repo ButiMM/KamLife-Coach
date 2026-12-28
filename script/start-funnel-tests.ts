@@ -84,6 +84,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     // 28 Dec: a client on under R1 500 a month was given about R1 200 of food for one week. The week must follow her money.
     const poor = { ...me, al: [], ta: ["KFC"], times: 3, eat: Object.keys(K.F) }; K.set({ ...poor, money: 0 }); const lean = K.build({ ...poor, money: 0 }); K.set({ ...poor, money: 4 }); const rich = K.build({ ...poor, money: 4 });
     check("the food builder keeps the week near the client's food money", lean.cost <= (1500 / 4.33) * 1.2 && lean.cost < rich.cost * 0.6);
+    check("every food says which one to buy, and the list covers cooking oil (28 Dec: a client had to ask which yoghurt and which oil)", Object.keys(K.F).every((k) => (K.TIP[k] || "").length > 8) && readFileSync(P + "plate.js", "utf8").includes('["oil", "Cooking oil"'));
     check("nobody's week gets more than one takeaway, however many they buy now", [lean, rich].every((p: any) => p.days.flatMap((d: any) => Object.values(d)).filter((m: any) => m && m.ta).length === 1));
     const used = K.build(me).days.flatMap((d: any) => Object.values(d).flatMap((m: any) => (m && m.o ? Object.keys(m.o) : [])));
     check("the food builder only plates foods the client ticked and is not allergic to, and every food has its picture", used.length > 50 && used.every((k: string) => eat.includes(k) && !K.F[k].al.includes("egg") && !K.F[k].al.includes("milk")) && Object.values(K.F).every((f: any) => existsSync(P + "f/" + f.pic + ".webp")));
