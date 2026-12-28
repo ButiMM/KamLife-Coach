@@ -75,8 +75,8 @@ async function save(code: string, kind: string, num: number | null, info: any = 
   await db.execute(sql`INSERT INTO my_logs (code, day, kind, num, info) VALUES (${code}, ${todaySA()}::date, ${kind}, ${num}, ${info ? JSON.stringify(info) : null}::jsonb)`);
 }
 
-async function consented(code: string) {
-  const r: any = await db.execute(sql`SELECT 1 FROM my_logs WHERE code = ${code} AND kind = 'consent' LIMIT 1`);
+async function consented(code: string, kind = "consent") {
+  const r: any = await db.execute(sql`SELECT 1 FROM my_logs WHERE code = ${code} AND kind = ${kind} LIMIT 1`);
   return (r.rows ?? r).length > 0;
 }
 
@@ -85,6 +85,8 @@ const PHOTO_PROMPT = `You read one photo a South African fitness-coaching client
 - steps: a phone or watch screenshot with today's step count; give that number.
 - scale: a bathroom scale; give the kg shown.
 - food: a meal, snack or drink. protein = a palm of meat, chicken, fish, eggs, beans, maas or similar is there. veg = vegetables or salad are there. tip: one line in portions, never calories, never shaming (e.g. "Add an egg or two for protein", "Half the plate veg next time"). Empty when the plate is good.`;
+
+const LOOK = `\n- In "food", name every food and drink you can see, separated by commas, only names (e.g. "pap, beef stew, cabbage, Coke"). Never describe people.`;
 
 export function registerMyKamlifeRoutes(app: Express) {
   const valid = (code: string) => /^[a-z0-9]{6,12}$/.test(code) && knownCodes().has(code);
@@ -102,9 +104,9 @@ export function registerMyKamlifeRoutes(app: Express) {
   app.post("/api/my/:code/log", async (req, res) => {
     const code = String(req.params.code), kind = String(req.body?.kind || "");
     if (!valid(code)) return res.status(404).json({ error: "unknown" });
-    if (!["consent", "steps", "weight", "trained"].includes(kind)) return res.status(400).json({ error: "kind" });
+    if (!["consent", "look", "steps", "weight", "trained"].includes(kind)) return res.status(400).json({ error: "kind" });
     if (!allow(code, kind, 30)) return res.status(429).json({ error: "slow down" });
-    if (kind !== "consent" && !(await consented(code))) return res.status(403).json({ error: "consent" });
+    if (kind !== "consent" && kind !== "look" && !(await consented(code))) return res.status(403).json({ error: "consent" });
     const n = Number(req.body?.value);
     if (kind === "steps" && !(n > 0 && n < 100_000)) return res.status(400).json({ error: "steps" });
     if (kind === "weight" && !(n > 25 && n < 300)) return res.status(400).json({ error: "weight" });
@@ -117,13 +119,15 @@ export function registerMyKamlifeRoutes(app: Express) {
     if (!valid(code)) return res.status(404).json({ error: "unknown" });
     if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: "image" });
     if (!allow(code, "photo", 15)) return res.status(429).json({ error: "slow down" });
-    if (!(await consented(code))) return res.status(403).json({ error: "consent" });
+    const look = req.query.look === "1"; // food only: name what's on the plate, save nothing
+    if (!(await consented(code, look ? "look" : "consent"))) return res.status(403).json({ error: "consent" });
     try {
       const r = await openai.chat.completions.create({
         model: MODEL.visionLight, max_tokens: 200, temperature: 0, response_format: { type: "json_object" },
-        messages: [{ role: "system", content: PHOTO_PROMPT }, { role: "user", content: [{ type: "image_url", image_url: { url: `data:${req.headers["content-type"]};base64,${req.body.toString("base64")}`, detail: "low" } }] }],
+        messages: [{ role: "system", content: look ? PHOTO_PROMPT + LOOK : PHOTO_PROMPT }, { role: "user", content: [{ type: "image_url", image_url: { url: `data:${req.headers["content-type"]};base64,${req.body.toString("base64")}`, detail: "low" } }] }],
       });
       const read = cleanPhotoRead(JSON.parse(r.choices[0]?.message?.content || "{}"));
+      if (look) return res.json(read);
       if (read.type === "steps" && read.steps) await save(code, "steps", read.steps);
       else if (read.type === "scale" && read.weight) await save(code, "weight", read.weight);
       else if (read.type === "food") await save(code, "meal", null, { food: read.food, protein: read.protein, veg: read.veg, tip: read.tip, at: new Date().toISOString() });
