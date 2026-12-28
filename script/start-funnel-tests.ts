@@ -76,6 +76,14 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("only the two links asked for open the joined page, with their code kept, and its pictures are there", sent("#k-3o9q18s9") === "/plan/link/#k-3o9q18s9" && sent("#k-ougqjmwh") === "/plan/link/#k-ougqjmwh" && sent("#k-3twc91j9") === "" && sent("") === "" && sent("#k-3o9q18s9", "?old") === ""
       && ["m_00", "f_00", "km_00", "kf_00", "s_m0", "s_f8", "x_m0", "x_f5"].every((f) => existsSync(L + "body/" + f + ".webp")) && foods.every((f) => existsSync(L + "food/" + f + ".webp")) && !/Preview|In this preview/.test(js));
   }
+  {
+    // 28 Dec: the food builder. Whatever a client ticks, her week holds only foods she eats and is not allergic to, and every picture is there.
+    const P = "client/public/plan/plate/", stub: any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : k === "matches" ? true : stub), set: () => true, apply: () => stub, construct: () => stub }), w: any = { scrollTo() {} };
+    new Function("window", "document", "matchMedia", "localStorage", "setTimeout", "location", "setInterval", "clearInterval", readFileSync(P + "plate.js", "utf8"))(w, stub, () => ({ matches: true }), { getItem: () => null, setItem() {} }, () => 0, { hash: "" }, () => 0, () => 0);
+    const K = w.KLPLATE, eat = Object.keys(K.F).filter((k) => !["livers", "pilchards"].includes(k)), me = { goal: "both", sex: "f", age: 33, cm: 164, kg: 88, move: "mix", gym: 3, when: "late", al: ["egg", "milk"], health: [], other: "", ta: [], times: 0, cook: "batch", money: 1, people: 1, shop: "Spar", eat };
+    const used = K.build(me).days.flatMap((d: any) => Object.values(d).flatMap((m: any) => (m && m.o ? Object.keys(m.o) : [])));
+    check("the food builder only plates foods the client ticked and is not allergic to, and every food has its picture", used.length > 50 && used.every((k: string) => eat.includes(k) && !K.F[k].al.includes("egg") && !K.F[k].al.includes("milk")) && Object.values(K.F).every((f: any) => existsSync(P + "f/" + f.pic + ".webp")));
+  }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
   check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
