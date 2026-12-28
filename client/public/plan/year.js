@@ -49,8 +49,8 @@
       : { t, kcal: d.reduce((a, [n, q]) => a + FOOD[n][1] * q, 0), protein: d.reduce((a, [n, q]) => a + FOOD[n][2] * q, 0), what: d.map(([n, q]) => FOOD[n][3](q)).join(", ") });
     return { kcal, protein, main, meals, palms: part(m / M[2]), cups: part(c / C[2]), unit: c / C[2] > 1 ? C[4] : C[3], total: meals.reduce((a, x) => a + x.kcal, 0), totalProtein: meals.reduce((a, x) => a + x.protein, 0) };
   }
-  window.KAMLIFE_YEAR = { where, checks, fit, eat, MEAT, CARB };
-  if (typeof document === "undefined") return;
+  window.KAMLIFE_YEAR = { where, checks, fit, eat, MEAT, CARB, WEEKS };
+  if (typeof document === "undefined" || !document.getElementById("year")) return;
 
   const spot = id => document.getElementById(id), go = id => spot(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
   const shot = (sex, man) => "/plan/gym/" + sex + "/" + man;
