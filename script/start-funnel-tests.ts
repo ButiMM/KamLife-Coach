@@ -94,6 +94,13 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     const T = "client/public/plan/t/", list = JSON.parse(/const NEW = (\{.*?\});/.exec(readFileSync(T + "t.js", "utf8"))![1].replace(/([fm]):/g, '"$1":'));
     check("every new training move has its start and finish picture", ["f", "m"].every((x) => list[x].every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))) && list.f.length > 0);
   }
+  {
+    // 28 Dec: Kam's report. A day nobody reported is "not reported", never a missed day, and the advice never holds a food the client is allergic to.
+    const w: any = { KLHOST: 1, scrollTo() {} }, st: any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : k === "matches" ? true : st), set: () => true, apply: () => st }), run = (f: string) => new Function("window", "document", "matchMedia", "localStorage", "setTimeout", "location", "setInterval", "clearInterval", readFileSync("client/public/plan/" + f, "utf8"))(w, st, () => ({ matches: true }), { getItem: () => null, setItem() {} }, () => 0, { hash: "" }, () => 0, () => 0);
+    run("plate/plate.js"); run("t/day.js"); const Y = w.KLDAY, base = { v: 1, n: "", g: "both", x: "f", w: 6, d: "2026-12-22", tg: 8000, N: 4, f: "ggg-ggg", t: "0000000", tk: 0, q: "", s: 9000, sp: 0, sn: 5, l: 7, m: "-------", k: [], ta: 0, sw: 0, sl: { breakfast: [4, 0, 0] }, h: "", u: [], e: "know", al: ["egg", "milk"], gw: "" };
+    Y.kit({}); const quiet = Y.think({ ...base }), slot = Y.think({ ...base, t: "1010101", tk: 1 }), say = Y.text(base, quiet);
+    check("Kam's report says training is not reported instead of missed, and never suggests an allergen", say.includes("*Training:* not reported") && !/of 4/.test(quiet.go) && /breakfast/i.test(slot.nx) && !/egg|amasi|yoghurt/i.test(slot.nx + slot.you + slot.msg));
+  }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
   check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");

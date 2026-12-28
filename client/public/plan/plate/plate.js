@@ -358,7 +358,7 @@ proteinbar|Protein bars|Protein bar|proteinbar|x|210|20|1:one|1|each|||shelf|3|m
   const noCoffee = () => A.health.some(h => ["preg", "heart", "meds"].includes(h));
   const PREW = () => (A.when === "early" ? "Something small, 20 to 30 minutes before. If your stomach says no, take it with you and eat well after." : A.when === "mid" ? "About an hour before you train. Lunch comes after." : "About an hour before you train, so you don’t arrive empty.") + (noCoffee() ? "" : A.when === "early" || A.when === "mid" ? " A cup of black coffee is all the pre-workout you need." : " Skip the coffee this late, your sleep does more for you.") + (plan.days[D].snack.twice ? " Have the same thing once more in the day." : "");
   function plates() {
-    const h = el("div", "day"), tp = el("div", "tp"), ds = el("div", "ds"), ms = el("div", "ms"), sh = el("div", "sh"); tp.append(logo(), bt("", "Change my answers", () => { if (A.ideas) return welcome(); step = 1; ask(); })); h.append(tp, ds, ms);
+    const h = el("div", "day"), tp = el("div", "tp"), ds = el("div", "ds"), ms = el("div", "ms"), sh = el("div", "sh"); { let home = ""; try { home = localStorage.getItem("kl-home") || ""; } catch (e) {} if (/^\/plan\/t\/#[\w%-]+$/.test(home)) { const b = el("a", "bk", "Back to my day"); b.href = home; tp.append(b); } else tp.append(logo()); } tp.append(bt("", "Change my answers", () => { if (A.ideas) return welcome(); step = 1; ask(); })); h.append(tp, ds, ms);
     plan.days.forEach((d, i) => { const t = dayOf(i); const b = bt((i === D ? "on" : "") + (Object.values(d).some(x => x && x.ta) ? " tk" : ""), i === todayAt() ? "Today" : WD[t.getDay()], () => { D = i; paint(); }); b.append(el("b", "", t.getDate())); ds.append(b); });
     Object.keys(MN).forEach(m => { if (m === "snack" && !plan.days.some(d => d.snack)) return; const b = bt(m === M ? "on" : "", MN[m], () => { M = m; paint(); }); b.dataset.m = m; ms.append(b); });
     const sumd = el("p", "sumd"); h.append(sumd); box = plateBox("big", []); $.append(scene("kitchen", "stage"), h, box, sh); const q = box.querySelector(".q");
@@ -482,7 +482,7 @@ proteinbar|Protein bars|Protein bar|proteinbar|x|210|20|1:one|1|each|||shelf|3|m
   }
   let view = false; const inn = location.hash.match(/^#([rw])=([\w-]+)/);
   if (inn) { try { open(inn[2]); view = inn[1] === "r" ? "kam" : "her"; } catch (e) { view = false; } }
-  const old = view ? null : mem.get(); if (view) { $.textContent = ""; $.className = "ro"; report(); }
+  const old = view ? null : mem.get(); if (window.KLHOST) view = false; else if (view) { $.textContent = ""; $.className = "ro"; report(); }
   else if (old && old.v === 4 && old.plan && old.A && old.plan.days) { A = { ...A, ...old.A }; plan = old.plan; have = old.have || {}; if (todayAt() > 6 || todayAt() < 0 || plan.lvl == null) { const sk = plan.skip; plan = build(A); A.tight = plan.lvl > 0; plan.d0 = new Date().setHours(0, 0, 0, 0); plan.skip = sk; have = {}; save(); } D = todayAt(); show(0); } else welcome();
-  window.KLPLATE = { TIP, build, spend, money, targets, basket, F, can, forMe, link, open, purse, set: a => { A = { ...A, ...a }; }, TA };
+  window.KLPLATE = { GR, TKP, TAN, has, kc, pr, total, amount, dayTotal, bestOf: n => bestOf(n, A), load: () => { const m = mem.get(); if (!m || m.v !== 4 || !m.plan || !m.plan.days || m.plan.lvl == null || m.A.ideas) return null; A = { ...A, ...m.A }; plan = m.plan; const i = todayAt(); return i < 0 || i > 6 ? null : { A, plan, i, t: dayTotal(i) }; }, TIP, build, spend, money, targets, basket, F, can, forMe, link, open, purse, set: a => { A = { ...A, ...a }; }, TA };
 })();
