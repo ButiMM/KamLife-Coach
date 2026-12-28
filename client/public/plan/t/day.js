@@ -275,7 +275,7 @@ window.KLDAY = (function () {
   }
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
   const FUEL = [["lose", "Lose fat"], ["stay", "Stay"], ["build", "Build"]], LIFT = [["Just starting", 0], ["1 to 3 years", 1], ["More than 3", 2]];
-  const lvl = () => D.lv != null ? D.lv : K.year() && K.year().lv != null ? K.year().lv : 0, mode0 = () => K.year() ? K.year().fuel.gain > 0 ? "build" : "lose" : D.goal === "build" ? "build" : "lose";
+  const lvl = () => D.lv != null ? D.lv : K.year() && K.year().lv != null ? K.year().lv : 0, mode0 = () => K.year() ? K.year().fuel.gain > 0 ? "build" : K.year().fuel.gain < 0 ? "lose" : "stay" : D.goal === "build" ? "build" : "lose";
   function model(mode, v) {
     const m = K.plan().sex === "m", k0 = lastKg(), y = K.year(), L = lvl(), wk = Math.min(182, v) / 7, h = wk / 26, cm = D.cm || y && y.cm || 0, full = [2, 1.2, .7][L] * (m ? 1 : .6), bmi = cm ? k0 / (cm / 100) ** 2 : 0;
     const bf = y && y.bf || (bmi ? Math.min(50, Math.max(m ? 12 : 22, 1.2 * bmi + 2.6 - (m ? 10.8 : 0))) : m ? 24 : 34), lean = k0 * (1 - bf / 100), low = m ? .11 : .21, room = Math.max(0, Math.min(k0 * bf / 100 - lean / (1 - low) * low, cm ? k0 - 21 * (cm / 100) ** 2 : 99));
