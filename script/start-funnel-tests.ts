@@ -36,7 +36,7 @@ check("the start page no longer says billing is on the 1st", !startJs.includes("
   const hero = startJs.slice(startJs.indexOf('<section class="hero v-hero"'), startJs.indexOf("</section>", startJs.indexOf('<section class="hero v-hero"')));
   check("the first screen starts with one tap, Woman or Man, under Start on WhatsApp; every other start button opens question 1", /<b>Start on WhatsApp<\/b>/.test(hero) && hero.includes("${whoBtns()}") && !hero.includes("/body/") && /for\(const id of \["begin2","begin3","begin4"\]\)\{const b=document\.getElementById\(id\);if\(b\)b\.onclick=\(\)=>visit\("who"\);\}/.test(startJs) && (startJs.match(/startBtn\("begin\d","Start on WhatsApp"/g) || []).length === 3);
 }
-check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R450 is for new clients from January", startJs.includes("Join by 31 December to keep R250") && payHtml.includes("Join by 31 December to keep R250") && !startJs.includes("30 November") && !payHtml.includes("30 November"));
+check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R350 is for new clients from January (28 Dec, was R450)", startJs.includes("Join by 31 December to keep R250") && payHtml.includes("Join by 31 December to keep R250") && !startJs.includes("30 November") && !payHtml.includes("30 November"));
 check("nobody reaches WhatsApp without saying who they are (22 Nov: 16 of 140 test paths arrived without name or place)", startJs.includes('link.addEventListener("click",e=>{if(!youReady()){e.preventDefault();return;}') && startJs.includes("youHtml(a)+"));
 check("the payment link shares and loads from kamlife.co.za only, so it never looks like a scam (27 Dec)", !payHtml.includes("railway.app") && payHtml.includes('property="og:url" content="https://www.kamlife.co.za/pay"') && !payHtml.includes("fonts.googleapis"));
 check("the pay page says what happens after paying, and that another bank can take a day or two", ["What happens next", "I send you your programme.", "You send me your first meal.", "a working day or two"].every(x => payHtml.includes(x)));
@@ -462,7 +462,7 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
 {
   const priceOn = (iso: string) => new Function("Date", startJs.slice(startJs.indexOf("const LOCK ="), startJs.indexOf("let spotsOpen")) + "return PRICE+' '+PRICE90;")({ now: () => Date.parse(iso), parse: Date.parse });
   const payJs = readFileSync("client/public/pay/app.js", "utf8");
-  check("new clients see R250 until 31 December and R450 from 1 January, on the start and pay pages", priceOn("2026-12-31T23:59:00+02:00") === "250 R700" && priceOn("2027-01-01T00:01:00+02:00") === "450 R1,200" && /if\(NEW_YEAR\)\{[\s\S]*"R450"[\s\S]*You keep R250 a month/.test(payJs) && payHtml.includes("You still pay R250 a month."));
+  check("new clients see R250 until 31 December and R350 (R900 for 90 days) from 1 January, on the start and pay pages", priceOn("2026-12-31T23:59:00+02:00") === "250 R700" && priceOn("2027-01-01T00:01:00+02:00") === "350 R900" && /if\(NEW_YEAR\)\{[\s\S]*"R350"[\s\S]*R900 for your first 90 days[\s\S]*You keep R250 a month/.test(payJs) && payHtml.includes("You still pay R250 a month.") && !/R450|R1,200/.test(startJs + payJs + payHtml));
 }
 
 // 27 Dec: three moves were listed as moving clips before their files were there, so those moves would have stayed still.
