@@ -257,3 +257,34 @@ ${plan || "No plan yet."}
 WHAT SHE HAS TOLD US BEFORE (oldest first):
 ${told}`;
 }
+
+/**
+ * Keeps a client's training link safe (founder, 28 Dec): training, food, steps and weight, so a new
+ * phone gets them back and the coach sees the week without her sending anything.
+ * The link codes are public (they sit in clients.js), so a code alone opens nothing here: every read
+ * or write needs the private key in her link, or the coach's own signed link.
+ */
+const sign = (what: string) => crypto.createHmac("sha256", tokenSecret()).update(what).digest("hex").slice(0, 32);
+const same = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+export const linkKey = (code: string): string | null => (tokenSecret() ? sign("link-keep:" + code) : null);
+export const okLinkKey = (code: string, key: string): boolean => { const k = linkKey(code); return !!k && same(k, key); };
+
+export const COACH_DAYS = 60;
+export function coachToken(now = Date.now()): string | null {
+  if (!tokenSecret()) return null;
+  const exp = String(now + COACH_DAYS * 86_400_000);
+  return [exp, sign("coach-keep:" + exp)].join(".");
+}
+export function okCoachToken(token: string, now = Date.now()): boolean {
+  const [exp, sig] = String(token || "").split(".");
+  return !!tokenSecret() && !!sig && /^\d{13}$/.test(exp) && Number(exp) > now && same(sign("coach-keep:" + exp), sig);
+}
+
+/** Only the shapes the page sends, never more than 90 KB. */
+export function cleanKeep(b: any): { data: any; report: string; first: boolean } | null {
+  const obj = (x: any) => !!x && typeof x === "object" && !Array.isArray(x);
+  if (!obj(b) || b.agree !== true || !obj(b.d) || !obj(b.x)) return null;
+  const data = { v: 1, d: b.d, x: b.x }, report = typeof b.r === "string" && /^[\w-]{0,9000}$/.test(b.r) ? b.r : "";
+  return JSON.stringify(data).length > 90_000 ? null : { data, report, first: b.first === true };
+}
