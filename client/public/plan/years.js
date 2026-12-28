@@ -1,5 +1,5 @@
 window.KAMLIFE_YEARS = {
-  "3o9q18s9": {
+  "3o9q18s9": {lv: 2,
     start: "2026-12-28", hero: "chestpress",
     title: "Twenty years in. Now the chest.",
     who: "You know how to train hard. This year you train hard and stay standing.",
