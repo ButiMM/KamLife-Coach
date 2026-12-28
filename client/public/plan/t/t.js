@@ -1,6 +1,6 @@
 "use strict";
 (function () {
-  const $ = document.getElementById("app"), WA = "https://wa.me/27658829664?text=", REST = 90;
+  const $ = document.getElementById("app"), WA = "https://wa.me/27658829664?text=", DAYN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const bt = (c, x, f) => { const b = el("button", c, x); b.type = "button"; b.onclick = f; return b; };
   const logo = () => { const a = el("span", "lg", "Kam"); a.append(el("i", "", "Life")); return a; };
@@ -10,7 +10,7 @@
   const BODY = ["bridge", "splitchair", "squat", "towelcurl", "towelcurl1", "pushtable", "pushchair", "pushclose", "lunge", "pike", "calf", "bagrow", "bagrowclose", "onearmbag", "curlbag", "rdlbag", "lateralbottle", "rearflybottle", "bandpull", "bandrow", "bandrowclose", "rdlband", "lateralband", "curlband", "pullapart", "pushdownband"], BIG = ["legpress", "hack", "hipthrust", "calfpress", "legcurl", "legext", "rdl"];
   const MUSCLES = ["Glutes", "Quads", "Hamstrings", "Calves", "Back", "Chest", "Shoulders", "Biceps", "Triceps"];
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, num = n => String(n).replace(".", ","), date = () => new Date().toLocaleDateString("en-CA");
-  let plan = null, day = 0, at = 0, way = null, S = null, X = null, tick = null, left = 0, short = false, lock = null, live = false;
+  let plan = null, day = 0, at = 0, way = null, S = null, X = null, tick = null, left = 0, short = false, lock = null, live = false, REST = 90, yr = null, code = "";
 
   const get = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   function load() { const s = get("kl-t-" + plan.id), x = get("kl-x-" + plan.id); S = { date: date(), last: Number.isInteger(s.last) ? s.last : -1, done: s.date === date() && s.done ? s.done : {} }; X = { kg: x.kg || {}, log: Array.isArray(x.log) ? x.log : [], met: !!x.met, t0: x.d0 === date() && x.t0 || 0, d0: date() }; }
@@ -19,6 +19,8 @@
   const away = () => { const l = X.log[X.log.length - 1]; return l ? Math.round((new Date(date()) - new Date(l.d)) / 864e5) : 0; };
   const thisWeek = () => { const d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7).toLocaleDateString("en-CA"); return X.log.filter(l => l.d >= m); };
   const title = i => plan.days[i].title.replace(/\s*\(.*$/, ""), when = i => (/\(([^)]*)\)/.exec(plan.days[i].title) || [])[1] || "";
+  const topRep = it => +(String(it.reps).replace(/^\d+ sets? of /, "").match(/\d+/g) || [12]).slice(0, 2).pop(), wkday = i => when(i) && when(i) === DAYN[new Date().getDay()] ? when(i) + ". " : "";
+  const nowWeek = () => { const Y = window.KAMLIFE_YEAR, w = Y.where(yr.start, new Date()); return { n: w.week, t: (yr.weeks || [])[w.week] || Y.WEEKS[w.week] }; };
   const mins = () => Math.round(items().reduce((n, _, i) => n + sets(i) * 2.2 + 1, 5) / 5) * 5;
   const fresh = m => NEW[plan.sex].includes(m), src = (m, s) => (fresh(m) ? "/plan/t/" : "/plan/gym/") + plan.sex + "/" + m + (s ? "_s" : fresh(m) ? "_a" : "");
   const pic = (m, s) => { const i = el("img"); i.src = src(m, s) + ".webp"; i.alt = ""; if (s) i.loading = "lazy"; return i; };
@@ -36,14 +38,15 @@
   function begin(i, fresh) { X.met = true; if (!X.t0 || fresh) X.t0 = Date.now(); save(); run(i); }
 
   function home() {
-    const l = items(), now = l.findIndex((_, i) => !full(i)), over = now < 0, begun = l.some((_, i) => got(i)), gone = away(), s = head("gym", over ? "Day " + (day + 1) + " is done 👌" : (plan.name ? plan.name + ", " + title(day).toLowerCase() : title(day)) + ".", over ? "Walk 30 minutes, eat well, sleep." : (when(day) ? when(day) + ". " : "") + l.length + " moves, about " + mins() + " minutes.", "tr1");
+    const l = items(), now = l.findIndex((_, i) => !full(i)), over = now < 0, begun = l.some((_, i) => got(i)), gone = away(), s = head("gym", over ? "Day " + (day + 1) + " is done 👌" : (plan.name ? plan.name + ", " + title(day).toLowerCase() : title(day)) + ".", over ? "Walk 30 minutes, eat well, sleep." : wkday(day) + l.length + " moves, about " + mins() + " minutes.", "tr1");
     if (!X.met) { const n = el("p", "nt"); n.append(el("b", "", "How it works. "), "Tap Start. Watch the move, do your set, tap the button. It counts your rest and takes you to the next move."); s.append(n); }
     else if (gone > 9 && !over) { const n = el("p", "nt"); n.append(el("b", "", "You’ve been away " + gone + " days. "), "No stress, we carry on. Go about 20% lighter today."); s.append(n); }
+    if (yr && !over) { const w = nowWeek(), n = el("p", "nt"); n.append(el("b", "", "Week " + (w.n + 1) + ", " + w.t[0].toLowerCase() + ". "), w.t[1]); s.append(n); if (yr.note && date() <= yr.note.until) { const m = el("p", "nt"); m.append(yr.note.text); s.append(m); } }
     s.append(over ? bt("go", "Send it to Kam", done) : bt("go", begun ? "Carry on" : "Start", () => begin(now, !begun)));
     const f = el("div", "how"); f.append(el("h3", "", "Which day?")); const pk = el("div", "pick"); plan.days.forEach((_, i) => { const b = bt((i === day ? "on" : "") + (thisWeek().some(x => x.n === i) ? " ok" : ""), "Day " + (i + 1), () => { day = i; show(0); }); b.setAttribute("aria-pressed", i === day); pk.append(b); }); f.append(pk);
     f.append(el("h3", "", "How are you today?")); const c = el("div", "ch"); c.append(bt(short ? "" : "on", "I’m good", () => { short = false; show(0); }), bt(short ? "on" : "", "I only have 25 minutes", () => { short = true; show(0); }), bt("", "I’m sick", () => note("sick")), bt("", "Something hurts", () => note("pain"))); f.append(c);
     f.append(el("h3", "", "Today’s moves")); const m = el("div", "mv"); l.forEach((it, i) => { const b = bt(full(i) ? "ok" : "", null, () => begin(i)), t = el("div"); t.append(el("b", "", it.name), el("span", "", reps(it))); b.append(pic(it.man, true), t, el("i")); m.append(b); }); f.append(m);
-    const w = el("div", "wh me"); w.style.marginTop = "14px"; w.append(el("h3", "", "Then walk"), el("p", "", (plan.days[day].walk || "30 min walk") + ". It counts in your 10 000 steps.")); f.append(w); s.append(f);
+    const w = el("div", "wh me"); w.style.marginTop = "14px"; w.append(el("h3", "", "Then walk"), el("p", "", (plan.days[day].walk || "30 min walk") + ". It counts in your steps.")); f.append(w); s.append(f);
   }
 
   const NOTES = {
@@ -65,14 +68,14 @@
     const bd = el("div", "bd"); bd.append(el("h2", "", v.name), row, say);
     if (at === 0 && !got(0)) { const w = el("p", "nt"); w.append(el("b", "", "Warm up first. "), "Five minutes walking, then one easy set of this."); bd.append(w); }
     if (it.note && !way) bd.append(el("p", "why", it.note[0].toUpperCase() + it.note.slice(1) + "."));
-    if (!BODY.includes(v.man)) { const g = el("div", "kg"), c = el("div"), d = stepOf(v.man), cur = () => (X.kg[v.man] || {}).k || 0, set = n => { X.kg[v.man] = { ...(X.kg[v.man] || {}), k: Math.max(0, n) }; save(); weight(c, v); }, a = bt("", "–", () => set(cur() - d)), b = bt("", "+", () => set(cur() + d)); a.setAttribute("aria-label", "Less weight"); b.setAttribute("aria-label", "More weight"); g.append(a, c, b); bd.append(g); weight(c, v); }
+    if (!BODY.includes(v.man)) { const g = el("div", "kg"), c = el("div"), d = stepOf(v.man), cur = () => (X.kg[v.man] || {}).k || 0, set = n => { X.kg[v.man] = { ...(X.kg[v.man] || {}), k: Math.max(0, n) }; save(); weight(c, v, it); }, a = bt("", "–", () => set(cur() - d)), b = bt("", "+", () => set(cur() + d)); a.setAttribute("aria-label", "Less weight"); b.setAttribute("aria-label", "More weight"); g.append(a, c, b); bd.append(g); weight(c, v, it); }
     const f = el("div", "ft2"), a = el("p"), n = el("p", "no"); a.append(el("b", "", "You must feel it here"), it.feel); n.append(el("b", "", "Watch out"), it.no); f.append(a, n); bd.append(f);
     const st = el("details", "tw"), ul = el("ul", "hw"); ul.style.margin = "0 0 16px"; v.how.forEach(x => ul.append(el("li", "", x))); st.append(el("summary", "", "Step by step"), ul); bd.append(st);
     if (it.alts.length) { const al = el("details", "tw"), g = el("div", "mv"); al.append(el("summary", "", "I can’t do this one")); g.style.margin = "0 0 16px"; [it].concat(it.alts).filter(x => x.name !== v.name).forEach(x => { const b = bt("", null, () => { way = x === it ? null : x; move(); }), t = el("div"); t.append(el("b", "", x.name), el("span", "", x === it ? "Back to your main one" : x.need || "Same muscle, same sets")); b.append(pic(x.man, true), t, el("span")); g.append(b); }); al.append(el("p", "", "Machine taken, or you don’t have it? Take one of these."), g); bd.append(al); }
     const q = wa("alt", "Ask Kam about this move", "Hi Kam, " + v.name + ": "); q.style.marginTop = "20px"; bd.append(q); o.append(vd, b1, bd); $.append(o); dock(); top();
   }
-  function weight(c, v) {
-    const w = X.kg[v.man] || {}, d = stepOf(v.man); c.textContent = ""; c.append(el("b", "", w.k ? num(w.k) + " kg" : "Weight"), w.p ? w.ok ? "Last time " + num(w.p) + " kg. All 12s clean? Try " + num(w.p + d) + "." : "Last time " + num(w.p) + " kg felt too hard. Stay there, or go lighter." : w.k ? "The last 2 reps must be hard." : "Tap + to save it. Next time I tell you when to go up.");
+  function weight(c, v, it) {
+    const w = X.kg[v.man] || {}, d = stepOf(v.man); c.textContent = ""; c.append(el("b", "", w.k ? num(w.k) + " kg" : "Weight"), w.p ? w.ok ? "Last time " + num(w.p) + " kg. All " + topRep(it) + "s clean? Try " + num(w.p + d) + "." : "Last time " + num(w.p) + " kg felt too hard. Stay there, or go lighter." : w.k ? "The last 2 reps must be hard." : "Tap + to save it. Next time I tell you when to go up.");
   }
   function dock() {
     const e = $.querySelector(".dock1"); if (e) e.remove(); const d = el("div", "dock1"), n = got(at), N = sets(at), ds = el("div", "dots"); for (let i = 0; i < N; i++) ds.append(el("i", i < n ? "on" : "")); d.append(ds); const t = upNext();
@@ -88,7 +91,7 @@
     const k = day + "." + at, N = sets(at), m = (way || items()[at]).man; S.done[k] = got(at) + 1; if (navigator.vibrate) navigator.vibrate(30);
     const h = $.querySelector(".pg .half"); if (h) h.style.setProperty("--p", got(at) / N * 100 + "%"); if (full(at) && X.kg[m] && X.kg[m].k) X.kg[m].fin = true;
     const all = items().every((_, i) => full(i)); if (all) finish(); save(); if (all) return dock();
-    const end = Date.now() + REST * 1000; left = REST; clearInterval(tick); tick = setInterval(() => { left = Math.max(0, Math.ceil((end - Date.now()) / 1000)); if (left) return paint(); const f = full(at), t = upNext(); halt(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); if (f && t >= 0 && live) go(t); else dock(); }, 500); dock();
+    REST = topRep(items()[at]) < 12 ? 120 : 90; const end = Date.now() + REST * 1000; left = REST; clearInterval(tick); tick = setInterval(() => { left = Math.max(0, Math.ceil((end - Date.now()) / 1000)); if (left) return paint(); const f = full(at), t = upNext(); halt(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); if (f && t >= 0 && live) go(t); else dock(); }, 500); dock();
   }
   function finish() { S.last = day; const d = date(); if (!X.log.some(l => l.d === d && l.n === day)) X.log.push({ d, n: day, m: X.t0 ? Math.max(1, Math.round((Date.now() - X.t0) / 6e4)) : 0 }); X.log = X.log.slice(-60); }
   function done() {
@@ -102,14 +105,21 @@
 
   function week() {
     const wk = thisWeek(), nd = new Set(wk.map(x => x.n)).size, N = plan.days.length, s = head("gym", nd + " of " + N + " done.", nd >= N ? "That’s the whole week. Rest, walk, eat." : "Missed a day? Do the next one. Never double up.");
-    s.append(el("h2", "", "Your days")); const g = el("div", "wk"); plan.days.forEach((d, i) => { const ok = wk.some(x => x.n === i), b = bt("", null, () => { day = i; show(0); }), t = el("div"); t.append(el("b", "", "Day " + (i + 1) + ", " + title(i).replace(/^[A-Z]/, c => c.toLowerCase())), el("span", "", (when(i) ? when(i) + ", " : "") + d.items.length + " moves")); b.append(t, el("em", "", ok ? "Done" : i === (S.last + 1) % N ? "Next" : "")); g.append(b); }); s.append(g);
+    s.append(el("h2", "", "Your days")); const g = el("div", "wk"); plan.days.forEach((d, i) => { const ok = wk.some(x => x.n === i), b = bt("", null, () => { day = i; show(0); }), t = el("div"); t.append(el("b", "", "Day " + (i + 1) + ", " + title(i).replace(/^[A-Z]/, c => c.toLowerCase())), el("span", "", d.items.length + " moves")); b.append(t, el("em", "", ok ? "Done" : i === (S.last + 1) % N ? "Next" : "")); g.append(b); }); s.append(g);
     s.append(el("h2", "sp", "Every muscle, every week")); const T = window.KAMLIFE_BUILD.slots, m = el("div", "mu"); MUSCLES.forEach(x => { const r = el("div"); r.append(el("span", "", x)); plan.days.forEach((d, i) => { const hit = d.items.some(y => T[y.slot].hits.includes(x)), c = el("i", hit ? "on" : "", "Day " + (i + 1)); if (!hit) c.setAttribute("aria-hidden", "true"); r.append(c); }); m.append(r); }); s.append(m);
+    if (yr) { const w = nowWeek(), Y = window.KAMLIFE_YEAR, fold = (a, l) => { const d = el("details", "tw"); d.append(el("summary", "", a)); l.forEach(([x, y, z]) => { const p = el("p"); p.append(el("b", "", x + ": "), y + (z ? " " + z : "")); d.append(p); }); s.append(d); };
+      s.append(el("h2", "sp", yr.title), el("p", "why", yr.who)); fold("Your 7 weeks", Y.WEEKS.map((x, i) => { const t = (yr.weeks || [])[i] || x; return ["Week " + (i + 1) + (i === w.n ? ", now" : ""), t[0] + ".", t[1]]; })); fold("What comes first this year", yr.first.map(x => [x[1], x[2]])); fold("Your 2027", yr.road); fold("When life happens", yr.life); }
     s.append(el("h2", "sp", "Your rules")); const b = el("div", "wh"); plan.rules.forEach(r => { const k = r.indexOf(": "), p = el("p"); if (k > 0) p.append(el("b", "", r.slice(0, k) + ": "), r.slice(k + 2)); else p.textContent = r; b.append(p); }); s.append(b);
     const a = wa("go", "Send Kam my week", "Hi Kam, my week 👌\n\nTraining: " + nd + " of " + N + " days" + (wk.length ? "\n" + wk.map(x => "Day " + (x.n + 1) + (x.f ? ", " + x.f : "")).join("\n") : "") + "\nSteps a day, about: \nMy weight now: \nThe hard part: "); a.style.marginTop = "22px"; s.append(a);
   }
   function food() {
     const has = !!get("kl-plate").plan, s = head("kitchen", "Eat for it.", "Training tells your body to build. Food is what it builds with."), c = (a, l) => { const w = el("div", "wh"); w.append(el("h3", "", a)); l.forEach(x => w.append(el("p", "", x))); s.append(w); }, a = el("a", "go", has ? "Open my plates" : "Build my plates"); a.href = "/plan/plate/"; s.append(a); if (!has) s.append(el("p", "sm", "Two minutes. You tap the foods you eat, and you get your week and your shopping list."));
-    c("Before you train", ["A banana, or a slice of bread, about 45 minutes before.", "Early morning and your stomach says no? Water is fine. Eat well after."]); c("After you train", ["Real protein within two hours, one to two palms: eggs, chicken, pilchards, mince or beans.", "Have your starch here too. Pap, rice or potatoes, one fist."]); c("The rest of the day", ["Water next to you all day.", "10 000 steps. Your 30 minute walk counts.", "Seven hours of sleep. Muscle is built at night, not in the gym."]);
+    if (yr) { const Y = window.KAMLIFE_YEAR, f = yr.fuel, K = "kl-kg-" + code, m = get(K), kg = m.kg || f.kg, meat = Y.MEAT[m.meat] ? m.meat : "Chicken", carb = Y.CARB[m.carb] ? m.carb : "Rice", e = Y.eat(f, kg, meat, carb), set = x => { put(K, { ...get(K), ...x }); show(2); }, n = x => Math.round(x / 10) * 10;
+      const h = el("h2", "sp", f.goal + "."); s.append(h, el("p", "why", f.say)); const b = el("div", "big3"); b.style.marginTop = "16px"; [[String(n(e.kcal)).replace(/(\d)(\d{3})$/, "$1 $2"), "calories a day"], [e.protein + "g", "protein a day"]].forEach(([a, x]) => { const d = el("div"); d.append(el("b", "", a), x); b.append(d); }); s.append(b);
+      const g = el("div", "kg"), v = el("div"); v.append(el("b", "", num(kg) + " kg"), f.ask && !m.kg ? "Is this your weight? Set it, the food follows." : "Your weight. The food follows it."); g.append(bt("", "–", () => set({ kg: Math.max(f.min, kg - .5) })), v, bt("", "+", () => set({ kg: Math.min(f.max, kg + .5) }))); g.children[0].setAttribute("aria-label", "Less"); g.children[2].setAttribute("aria-label", "More"); s.append(g);
+      const ch = (l, cur, key) => { const d = el("div", "ch"); d.style.marginTop = "10px"; l.forEach(x => d.append(bt(x === cur ? "on" : "", x, () => set({ [key]: x })))); s.append(d); }; ch(Object.keys(Y.MEAT), meat, "meat"); ch(Object.keys(Y.CARB), carb, "carb");
+      const w = el("div", "wh"); e.meals.forEach(x => { const p = el("p"); p.append(el("b", "", x.t + ": "), x.what); w.append(p); }); s.append(w); const q = el("details", "tw"); q.append(el("summary", "", "When to change it")); for (let i = 0; i < f.adjust.length; i += 2) { const p = el("p"); p.append(el("b", "", f.adjust[i] + " "), f.adjust[i + 1]); q.append(p); } q.append(el("p", "", f.keep)); s.append(q, el("p", "sm", "Calories are estimates. " + yr.steps)); }
+    c("Before you train", ["A banana, or a slice of bread, about 45 minutes before.", "Early morning and your stomach says no? Water is fine. Eat well after."]); c("After you train", ["Real protein within two hours, one to two palms: eggs, chicken, pilchards, mince or beans.", "Have your starch here too. Pap, rice or potatoes, one fist."]); c("The rest of the day", ["Water next to you all day.", yr ? yr.steps : "10 000 steps. Your 30 minute walk counts.", "Seven hours of sleep. Muscle is built at night, not in the gym."]);
   }
   function ask() {
     const s = head("careful", "Stuck?", "The answer is probably here. If not, ask Kam."), q = (a, ...l) => { const d = el("details", "tw"); d.append(el("summary", "", a)); l.forEach(x => d.append(el("p", "", x))); s.append(d); };
@@ -120,6 +130,6 @@
   window.addEventListener("popstate", () => { if (live) show(0); });
   document.addEventListener("visibilitychange", () => { if (live && document.visibilityState === "visible") awake(true); });
   function blank() { if (plan) return; wipe(); const w = el("div", "stop"); w.append(scene("gym", "full"), logo(), el("h1", "", "Let’s get you the right link."), el("p", "", "This one doesn’t open your training. Message Kam and he sends you yours."), wa("go", "Message Kam", "Hi Kam, my training link isn’t opening. Can you send me mine?")); $.append(w); }
-  window.KAMLIFE_TRAIN = { next: () => "", reps: () => [], show: (_, p) => { plan = p; load(); short = false; const k = Object.keys(S.done).pop(); day = k ? +k.split(".")[0] : (S.last + 1) % p.days.length; if (!p.days[day]) day = 0; show(0); } };
+  window.KAMLIFE_TRAIN = { next: () => "", reps: () => [], show: (_, p) => { plan = p; code = (/^#k-([a-z0-9]{6,12})$/.exec(location.hash) || [])[1] || ""; yr = (window.KAMLIFE_YEARS || {})[code] || null; load(); short = false; const k = Object.keys(S.done).pop(); day = k ? +k.split(".")[0] : (S.last + 1) % p.days.length; if (!p.days[day]) day = 0; show(0); } };
   window.addEventListener("hashchange", () => { plan = null; setTimeout(blank); }); setTimeout(blank);
 })();
