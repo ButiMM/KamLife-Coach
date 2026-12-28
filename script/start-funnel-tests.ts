@@ -90,9 +90,9 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("the food builder only plates foods the client ticked and is not allergic to, and every food has its picture", used.length > 50 && used.every((k: string) => eat.includes(k) && !K.F[k].al.includes("egg") && !K.F[k].al.includes("milk")) && Object.values(K.F).every((f: any) => existsSync(P + "f/" + f.pic + ".webp")));
   }
   {
-    // 28 Dec: the new training page. Every move it lists as new has its picture, its small picture and its clip.
+    // 28 Dec: the new training page. Every move it lists as new has its start, finish and small picture.
     const T = "client/public/plan/t/", list = JSON.parse(/const NEW = (\{.*?\});/.exec(readFileSync(T + "t.js", "utf8"))![1].replace(/([fm]):/g, '"$1":'));
-    check("every new training move has its picture and its clip", ["f", "m"].every((x) => list[x].every((n: string) => [".webp", "_s.webp", ".mp4"].every((e) => existsSync(T + x + "/" + n + e)))) && list.f.length > 0);
+    check("every new training move has its start and finish picture", ["f", "m"].every((x) => list[x].every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))) && list.f.length > 0);
   }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
   check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
