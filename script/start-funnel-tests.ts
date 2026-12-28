@@ -434,6 +434,12 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
     // 23 Nov: a client in Ghana could only find EFT on the pay page. Card payment links (Paystack) now sit on it.
   // 8 Dec (founder): local clients pay by EFT only; the card option is for clients outside South Africa.
   check("the pay page offers card only to clients outside South Africa", (()=>{const h=readFileSync("client/public/pay/index.html","utf8");return /<h2 id="cardPayTitle">Paying from outside South Africa\?<\/h2>/.test(h)&&!/from South Africa or outside it/.test(h)&&!/EFT from your own banking app, or by card/.test(h);})());
+  // 28 Dec (founder): South Africans were still shown the card box. Now a phone in South Africa sees EFT only, and a phone abroad sees card.
+  check("a phone in South Africa never sees card payment, a phone abroad does, and ?card / ?eft override", (() => {
+    const at = payJs.indexOf("function payByCard"); if (at < 0) return false;
+    const card = new Function(payJs.slice(at, payJs.indexOf("function showPay")) + "return payByCard;")() as (z: string, s: string) => boolean;
+    return !card("Africa/Johannesburg", "") && !card("", "") && !card("UTC", "") && card("Africa/Accra", "") && card("Europe/London", "") && card("Africa/Johannesburg", "?card") && !card("Europe/London", "?eft") && /<section class="card-pay" id="cardPay" hidden/.test(payHtml);
+  })());
   check("the pay page offers card payment (R250 month and R700 90 days) for clients who can't do an SA EFT", (()=>{const h=readFileSync("client/public/pay/index.html","utf8");return h.includes('href="https://paystack.shop/pay/kamlife-coaching"')&&h.includes('href="https://paystack.shop/pay/kamlife-90-days"');})());
   check("the pay reference fits a bank app (cell number, not name and number)", /Payment reference: <strong>your cell number<\/strong>/.test(readFileSync("client/public/pay/index.html", "utf8")));
   check("the pay page account number and branch are the company's", /const ACCOUNT_NUMBER = "63222881525";/.test(payJs) && /const BRANCH_CODE = "250655";/.test(payJs) && /const BANK = "FNB \/ RMB";/.test(payJs));

@@ -32,6 +32,22 @@ if(NEW_YEAR){
  keep.textContent="Joined by 31 December 2026? You keep R250 a month, or R700 for 90 days.";
  offer.replaceChildren(best,keep);
 }
+function payByCard(zone,search){
+ const asked=new URLSearchParams(search);
+ if(asked.has("eft"))return false;
+ if(asked.has("card"))return true;
+ return /^[A-Z][A-Za-z]+\/./.test(zone||"")&&!/^Etc\//.test(zone)&&!["Africa/Johannesburg","Africa/Maseru","Africa/Mbabane"].includes(zone);
+}
+function showPay(card){
+ document.getElementById("cardPay").hidden=!card;
+ document.getElementById("eftPay").hidden=card;
+ document.getElementById("bankWait").hidden=card;
+ document.getElementById("trustBank").hidden=card;
+ document.getElementById("payLead").textContent=card?"Pay by card from outside South Africa.":"Pay by EFT from your own banking app.";
+}
+let timeZone="";try{timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch{}
+showPay(payByCard(timeZone,location.search));
+document.getElementById("showEft").addEventListener("click",()=>{showPay(false);document.getElementById("eftPay").scrollIntoView();});
 let fallbackTimer=null;
 document.getElementById("proofLink").addEventListener("click",()=>{clearTimeout(fallbackTimer);fallbackTimer=setTimeout(()=>{document.getElementById("fallback").hidden=false;},1500);});
 document.getElementById("copyMessage").addEventListener("click",async()=>{try{if(!navigator.clipboard?.writeText)throw new Error("Clipboard unavailable");await navigator.clipboard.writeText(PROOF_MESSAGE);document.getElementById("copyStatus").textContent="Copied. Paste it into your WhatsApp chat.";}catch{document.getElementById("copyStatus").textContent="Press and hold the message below, then copy it.";const box=document.createElement("textarea");box.className="message-copy";box.readOnly=true;box.setAttribute("aria-label","Your message to copy");box.value=PROOF_MESSAGE;document.getElementById("manualCopy").replaceChildren(box);box.focus();box.select();}});
