@@ -40,6 +40,13 @@ check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R35
 check("nobody reaches WhatsApp without saying who they are (22 Nov: 16 of 140 test paths arrived without name or place)", startJs.includes('link.addEventListener("click",e=>{if(!youReady()){e.preventDefault();return;}') && startJs.includes("youHtml(a)+"));
 check("the payment link shares and loads from kamlife.co.za only, so it never looks like a scam (27 Dec)", !payHtml.includes("railway.app") && payHtml.includes('property="og:url" content="https://www.kamlife.co.za/pay"') && !payHtml.includes("fonts.googleapis"));
 check("the pay page says what happens after paying, and that another bank can take a day or two", ["What happens next", "I send you your programme.", "You send me your first meal.", "a working day or two"].every(x => payHtml.includes(x)));
+// 28 Dec (founder): he asked a client for proof of payment and she sent back his own page saying "No need to send proof".
+check("the pay page asks for proof of payment, right after the bank details, and never says it isn't needed", (() => {
+  const js = readFileSync("client/public/pay/app.js", "utf8"), msg = js.match(/PROOF_MESSAGE = "([^"]+)"/)?.[1] ?? "";
+  const href = payHtml.match(/id="proofLink"[^>]*href="([^"]+)"/)?.[1] ?? "";
+  return !/no need to send proof|optional\. i see it/i.test(payHtml) && />Send proof of payment</.test(payHtml.replace("<small>", "<")) && /proof of payment/.test(msg)
+    && new URL(href.replace(/&amp;/g, "&")).searchParams.get("text") === msg && payHtml.indexOf('id="proofLink"') > payHtml.indexOf('id="bankDetails"') && payHtml.indexOf('id="proofLink"') < payHtml.indexOf("What happens next");
+})());
 check("the pay page carries the same brand line as the start page", payHtml.includes("Real people. Real life. Real progress.") && !payHtml.includes("Accountability"));
 
 // kamlife.co.za opens on the /start page, not the Coach K app.
