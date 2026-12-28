@@ -1,8 +1,8 @@
 "use strict";
 const KOKETSO_WHATSAPP = "27658829664";
 const LOCK = Date.now()<Date.parse("2027-01-01T00:00:00+02:00");
-const PRICE = LOCK?250:450;
-const PRICE90 = LOCK?"R700":"R1,200";
+const PRICE = LOCK?250:350;
+const PRICE90 = LOCK?"R700":"R900";
 let spotsOpen = true;
 try{fetch("/api/spots",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.open==="boolean")spotsOpen=j.open;}).catch(()=>{});}catch(e){}
 const REPLY_HOURS = "6am and 8pm";
@@ -146,7 +146,7 @@ function landingSectionsHtml(){
  +`<section class="sec v-what" aria-labelledby="whatTitle"><div class="wrap chatrow"><div><h2 id="whatTitle">Your coach lives in your WhatsApp.</h2><p class="lead">Personal coaching for people who want to lose the fat, get the shape, and keep both.</p><ol class="how">${how.map(([h,t])=>`<li><h3>${h}</h3><p>${t}</p></li>`).join("")}</ol><p class="never">Nothing to download. No groups. No banned foods.</p></div><figure class="phone"><div class="phone-in"><div class="phone-top"><i class="kl" aria-hidden="true">K<b>L</b></i><div><b>KamLife</b><span>online</span></div></div><div class="talk">${talk.join("")}</div></div><figcaption>An example of a normal day</figcaption></figure></div></section>`
  +`<section class="sec show" id="show" aria-labelledby="showTitle"><div class="wrap"><h2 id="showTitle">Every move, shown to you.</h2><p class="lead">Your programme opens from your chat. The part you’re working glows, so you know where to feel it. Where do you train?</p><div class="pick" role="group" aria-label="Where you train">${Object.entries(DEMO).map(([k,v],i)=>`<button type="button" data-place="${k}" aria-pressed="${!i}">${v[0]}</button>`).join("")}</div><div class="rig"><div class="film" id="film"></div><div class="moves" id="moves"></div></div><p class="show-end">This is a small piece of it. Yours is built from the machines you actually have, and any move you can’t do gets swapped.</p></div></section>`
  +testimonialsHtml(CLIENT_QUOTES)
- +`<section class="sec price v-price" aria-labelledby="priceTitle"><div class="wrap"><h2 id="priceTitle">What you get.</h2><ul class="v-gets">${gets.map(g=>`<li>${g}</li>`).join("")}</ul><p class="v-amount"><b>R${PRICE}</b> a month</p><ul class="terms">${LOCK?"<li><strong>Join by 31 December to keep R250 a month, locked for life.</strong> From January, new clients pay R450.</li>":""}<li>Or ${PRICE90} for your first 90 days.</li><li>Month to month. Cancel anytime.</li><li>Not for you? Full refund within 7 days.</li><li>Pay by EFT. Outside South Africa, pay by card.</li></ul>${startBtn("begin2","Start on WhatsApp","About a minute, then we talk")}</div></section>`
+ +`<section class="sec price v-price" aria-labelledby="priceTitle"><div class="wrap"><h2 id="priceTitle">What you get.</h2><ul class="v-gets">${gets.map(g=>`<li>${g}</li>`).join("")}</ul><p class="v-amount"><b>R${PRICE}</b> a month</p><ul class="terms">${LOCK?"<li><strong>Join by 31 December to keep R250 a month, locked for life.</strong> From January, new clients pay R350.</li>":""}<li>Or ${PRICE90} for your first 90 days.</li><li>Month to month. Cancel anytime.</li><li>Not for you? Full refund within 7 days.</li><li>Pay by EFT. Outside South Africa, pay by card.</li></ul>${startBtn("begin2","Start on WhatsApp","About a minute, then we talk")}</div></section>`
  +coachHtml()
  +`<section class="sec white" aria-labelledby="fitTitle"><div class="wrap"><h2 id="fitTitle">Is this for you?</h2><div class="fit-cols"><div><h3>Yes, if</h3><ul>${fit.map(f=>`<li>${f[0]}</li>`).join("")}</ul></div><div class="no"><h3>Not yet, if</h3><ul>${fit.map(f=>`<li>${f[1]}</li>`).join("")}</ul></div></div></div></section>`
  +`<section class="sec white v-faq" aria-labelledby="faqTitle"><div class="wrap"><h2 id="faqTitle">Good to know.</h2><div class="faqs">${faqs.map(([q,ans])=>`<details><summary>${q}</summary><p>${ans}</p></details>`).join("")}</div></div></section>`
