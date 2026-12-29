@@ -96,9 +96,9 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("the food builder only plates foods the client ticked and is not allergic to, and every food has its picture", used.length > 50 && used.every((k: string) => eat.includes(k) && !K.F[k].al.includes("egg") && !K.F[k].al.includes("milk")) && Object.values(K.F).every((f: any) => existsSync(P + "f/" + f.pic + ".webp")));
   }
   {
-    // 28 Dec: the new training page. Every move it lists as new has its start, finish and small picture.
-    const T = "client/public/plan/t/", list = JSON.parse(/const NEW = (\{.*?\});/.exec(readFileSync(T + "t.js", "utf8"))![1].replace(/([fm]):/g, '"$1":'));
-    check("every new training move has its start and finish picture", ["f", "m"].every((x) => list[x].every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))) && list.f.length > 0);
+    // 29 Dec: one 3D trainer for every move. Each move it lists has its start, finish and small picture, woman and man.
+    const T = "client/public/plan/t/", list = JSON.parse(/const GYM = (\[.*?\]);/s.exec(readFileSync(T + "t.js", "utf8"))![1]);
+    check("every training move has its start and finish picture, woman and man", list.length >= 35 && ["f", "m"].every((x) => list.every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))));
   }
   {
     // 28 Dec: Kam's report. A day nobody reported is "not reported", never a missed day, and the advice never holds a food the client is allergic to.
@@ -118,9 +118,11 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
   }
   {
     // 29 Dec (founder): every client gets a training link without him typing. Every gym programme must open and show its own picture for every move, and only training is open on it.
-    const w: any = {}; new Function("window", "globalThis", readFileSync("client/public/plan/build.js", "utf8"))(w, w); const B = w.KAMLIFE_BUILD, tj = readFileSync("client/public/plan/t/t.js", "utf8"), nj = readFileSync("client/public/plan/new/new.js", "utf8"), have = JSON.parse((/const NEW = (\{.*?\});/.exec(tj) || [])[1].replace(/\b([fm]): /g, '"$1": '));
-    const missing = ["f", "m"].flatMap(sx => [2, 3, 4].flatMap(d => ["", "g", "b", "a"].flatMap(fo => { const c = B.decode(B.encode({ sex: sx, days: d, eq: "g", focus: fo, keep: true, name: "Lerato" })); return c && c.name === "Lerato" && c.days === d ? B.build(c, new Date(2027, 0, 4)).days.flatMap((x: any) => x.items.map((i: any) => i.man === "calfpress" ? "legpress" : i.man)).filter((m: string) => !(have[sx].includes(m) || have[sx === "f" ? "m" : "f"].includes(m))) : ["broken " + sx + d + fo]; })));
-    check("every gym training link opens with a picture for every move", missing.length === 0 && ["f", "m"].every(k => have[k].every((m: string) => ["a", "b", "s"].every(e => existsSync(`client/public/plan/t/${k}/${m}_${e}.webp`)))));
+    const w: any = {}; new Function("window", "globalThis", readFileSync("client/public/plan/build.js", "utf8"))(w, w); const B = w.KAMLIFE_BUILD, tj = readFileSync("client/public/plan/t/t.js", "utf8"), nj = readFileSync("client/public/plan/new/new.js", "utf8"), have: string[] = JSON.parse((/const GYM = (\[.*?\]);/s.exec(tj) || [])[1]);
+    // "No gym today" gives the same day at home, so the home plan of every link must be drawn too.
+    const missing = ["g", "n"].flatMap(eq => ["f", "m"].flatMap(sx => [2, 3, 4].flatMap(d => ["", "g", "b", "a"].flatMap(fo => { const c = B.decode(B.encode({ sex: sx, days: d, eq, focus: fo, keep: true, name: "Lerato" })); return c && c.name === "Lerato" && c.days === d ? B.build(c, new Date(2027, 0, 4)).days.flatMap((x: any) => x.items.flatMap((i: any) => [i.man].concat(i.alts.map((a: any) => a.man)))).filter((m: string) => !have.includes(m)) : ["broken " + eq + sx + d + fo]; }))));
+    if (missing.length) console.log("not drawn yet:", [...new Set(missing)].join(", "));
+    check("every gym and no-equipment training link has the 3D trainer for every move and swap", missing.length === 0);
     check("a set-up training link opens training only, and pregnancy, heart trouble or under 18 goes to Kam first", tj.includes("if (only()) i = 1;") && nj.includes('A.care.includes("stop") || A.care.includes("minor")') && /pregnant.*heart condition.*recent surgery/.test(nj) && /under 18/.test(nj));
   }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
