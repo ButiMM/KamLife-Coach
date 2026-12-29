@@ -116,6 +116,13 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     const slow = reps(2.4), fast = reps(0.5);
     check("the camera counts the reps and says when they come back too fast", slow.n === 8 && slow.clean === 8 && fast.n === 8 && fast.w === "back");
   }
+  {
+    // 29 Dec (founder): every client gets a training link without him typing. Every gym programme must open and show its own picture for every move, and only training is open on it.
+    const w: any = {}; new Function("window", "globalThis", readFileSync("client/public/plan/build.js", "utf8"))(w, w); const B = w.KAMLIFE_BUILD, tj = readFileSync("client/public/plan/t/t.js", "utf8"), nj = readFileSync("client/public/plan/new/new.js", "utf8"), have = JSON.parse((/const NEW = (\{.*?\});/.exec(tj) || [])[1].replace(/\b([fm]): /g, '"$1": '));
+    const missing = ["f", "m"].flatMap(sx => [2, 3, 4].flatMap(d => ["", "g", "b", "a"].flatMap(fo => { const c = B.decode(B.encode({ sex: sx, days: d, eq: "g", focus: fo, keep: true, name: "Lerato" })); return c && c.name === "Lerato" && c.days === d ? B.build(c, new Date(2027, 0, 4)).days.flatMap((x: any) => x.items.map((i: any) => i.man === "calfpress" ? "legpress" : i.man)).filter((m: string) => !(have[sx].includes(m) || have[sx === "f" ? "m" : "f"].includes(m))) : ["broken " + sx + d + fo]; })));
+    check("every gym training link opens with a picture for every move", missing.length === 0 && ["f", "m"].every(k => have[k].every((m: string) => ["a", "b", "s"].every(e => existsSync(`client/public/plan/t/${k}/${m}_${e}.webp`)))));
+    check("a set-up training link opens training only, and pregnancy, heart trouble or under 18 goes to Kam first", tj.includes("if (only()) i = 1;") && nj.includes('A.care.includes("stop") || A.care.includes("minor")') && /pregnant.*heart condition.*recent surgery/.test(nj) && /under 18/.test(nj));
+  }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
 }

@@ -6,12 +6,13 @@
   const logo = () => { const a = el("span", "lg", "Kam"); a.append(el("i", "", "Life")); return a; };
   const wa = (c, x, m) => { const a = el("a", c, x); a.href = WA + encodeURIComponent(m); a.target = "_blank"; a.rel = "noopener"; return a; };
   const scene = (n, c) => { const d = el("div", "scene " + (c || "")), i = el("img"); i.decoding = "sync"; i.src = "/plan/plate/s/" + n + ".webp"; i.alt = ""; i.style.animationDelay = -(performance.now() / 1000 % 44) + "s"; d.append(i); return d; };
-  const NEW = { f: ["rowclose", "legpress", "pulldown", "hipthrust", "split", "legext", "legcurl", "chestpress", "rdl", "rowwide", "lateralcable", "shoulderpress", "curlcable", "pushdown"], m: ["chestpress", "rowwide", "rowclose", "pecdeck", "lateralcable", "curlcable", "pushdown", "pulldown"] };
+  const NEW = { f: ["rowclose", "legpress", "pulldown", "hipthrust", "split", "legext", "legcurl", "chestpress", "rdl", "rowwide", "lateralcable", "shoulderpress", "curlcable", "pushdown", "pecdeck", "kickback", "rearfly"], m: ["chestpress", "rowwide", "rowclose", "pecdeck", "lateralcable", "curlcable", "pushdown", "pulldown"] };
   const BODY = ["bridge", "splitchair", "squat", "towelcurl", "towelcurl1", "pushtable", "pushchair", "pushclose", "lunge", "pike", "calf", "bagrow", "bagrowclose", "onearmbag", "curlbag", "rdlbag", "lateralbottle", "rearflybottle", "bandpull", "bandrow", "bandrowclose", "rdlband", "lateralband", "curlband", "pullapart", "pushdownband"], BIG = ["legpress", "hack", "hipthrust", "calfpress", "legcurl", "legext", "rdl"];
   const MUSCLES = ["Glutes", "Quads", "Hamstrings", "Calves", "Back", "Chest", "Shoulders", "Biceps", "Triceps"];
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, num = n => String(n).replace(".", ","), date = () => new Date().toLocaleDateString("en-CA");
   let plan = null, day = 0, at = 0, way = null, S = null, X = null, tick = null, left = 0, short = false, lock = null, live = false, REST = 90, yr = null, code = "";
 
+  const only = () => /^#p-/.test(location.hash);
   const get = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   function load() { const s = get("kl-t-" + plan.id), x = get("kl-x-" + plan.id); S = { date: date(), last: Number.isInteger(s.last) ? s.last : -1, done: s.date === date() && s.done ? s.done : {} }; X = { kg: x.kg || {}, log: Array.isArray(x.log) ? x.log : [], met: !!x.met, t0: x.d0 === date() && x.t0 || 0, d0: date() }; }
   const save = () => { put("kl-t-" + plan.id, S); put("kl-x-" + plan.id, X); };
@@ -33,15 +34,17 @@
   try { history.scrollRestoration = "manual"; } catch (e) {}
 
   function show(i, arg) {
+    if (only()) i = 1;
     live = false; halt(); awake(false); const was = cur; if (was >= 0) SY[was] = window.scrollY; else if (history.state && history.state.kl) { skip = true; history.back(); } cur = -1; $.textContent = ""; [() => Y.today(show), home, () => Y.eat(show, arg), () => Y.me(show)][i]();
-    const n = el("nav"), p = el("i"); p.style.transform = "translateX(" + i * 100 + "%)"; n.append(p);
-    ["Today", "Train", "Eat", "Me"].forEach((t, j) => { const b = bt(j === i ? "on" : "", t, () => { p.style.transform = "translateX(" + j * 100 + "%)"; [...n.querySelectorAll("button")].forEach((x, q) => { x.className = q === j ? "on" : ""; }); setTimeout(() => show(j), calm ? 0 : 190); }); if (j === i) b.setAttribute("aria-current", "page"); n.append(b); }); $.append(n); if (arg === "ph") { const p = $.querySelector(".ph2"); if (p) p.scrollIntoView({ block: "center" }); } else if (was < 0 || was === i) window.scrollTo(0, SY[i]); else top(); cur = last = i;
+    const n = el("nav"), p = el("i"); p.style.transform = "translateX(" + (only() ? 0 : i * 100) + "%)"; n.append(p);
+    if (only()) { n.className = "lk"; n.append(el("b", "on", "Train")); const say = el("p", "lkp"); say.setAttribute("role", "status"); ["Eat", "Today", "Me"].forEach(t => { const b = bt("", t, () => { say.textContent = t + " opens soon. Train first 👌"; clearTimeout(say.t); say.t = setTimeout(() => { say.textContent = ""; }, 2600); }); b.setAttribute("aria-label", t + ", locked for now"); n.append(b); }); $.append(say); }
+    else ["Today", "Train", "Eat", "Me"].forEach((t, j) => { const b = bt(j === i ? "on" : "", t, () => { p.style.transform = "translateX(" + j * 100 + "%)"; [...n.querySelectorAll("button")].forEach((x, q) => { x.className = q === j ? "on" : ""; }); setTimeout(() => show(j), calm ? 0 : 190); }); if (j === i) b.setAttribute("aria-current", "page"); n.append(b); }); $.append(n); if (arg === "ph") { const p = $.querySelector(".ph2"); if (p) p.scrollIntoView({ block: "center" }); } else if (was < 0 || was === i) window.scrollTo(0, SY[i]); else top(); cur = last = i;
   }
   function head(s, a, b, c) { const h = el("div", "hd " + (c || "")); h.append(scene(s), logo(), el("h1", "", a), el("p", "", b)); const sh = el("div", "sh"); $.append(h, sh); return sh; }
   function begin(i, fresh) { X.met = true; if (!X.t0 || fresh) X.t0 = Date.now(); save(); run(i); }
 
   function home() {
-    const l = items(), now = l.findIndex((_, i) => !full(i)), over = now < 0, begun = l.some((_, i) => got(i)), gone = away(), s = head("gym", over ? "Day " + (day + 1) + " is done 👌" : (plan.name ? plan.name + ", " + title(day).toLowerCase() : title(day)) + ".", over ? "Walk 30 minutes, eat well, sleep." : wkday(day) + l.length + " moves, about " + mins() + " minutes.", "tr1"); if (Y.hero) Y.hero(s);
+    const l = items(), now = l.findIndex((_, i) => !full(i)), over = now < 0, begun = l.some((_, i) => got(i)), gone = away(), s = head("gym", over ? "Day " + (day + 1) + " is done 👌" : (plan.name ? plan.name + ", " + title(day).toLowerCase() : title(day)) + ".", over ? "Walk 30 minutes, eat well, sleep." : wkday(day) + l.length + " moves, about " + mins() + " minutes.", "tr1"); if (Y.hero && !only()) Y.hero(s);
     s.append(over ? bt("go", "Send it to Kam", done) : bt("go", begun ? "Carry on" : "Start", () => begin(now, !begun)));
     if (!X.met) { const n = el("p", "nt"); n.append(el("b", "", "How it works. "), "Tap Start. Watch the move, do your set, tap the button. It counts your rest and takes you to the next move."); s.append(n); }
     else if (gone > 9 && !over) { const n = el("p", "nt"); n.append(el("b", "", "You’ve been away " + gone + " days. "), "No stress, we carry on. Go about 20% lighter today."); s.append(n); }
@@ -78,7 +81,7 @@
     if (it.alts.length) { const al = el("details", "tw"), g = el("div", "mv"); al.append(el("summary", "", "I can’t do this one")); g.style.margin = "0 0 16px"; [it].concat(it.alts).filter(x => x.name !== v.name).forEach(x => { const b = bt("", null, () => { way = x === it ? null : x; move(); }), t = el("div"); t.append(el("b", "", x.name), el("span", "", x === it ? "Back to your main one" : x.need || "Same muscle, same sets")); b.append(pic(x.man, true), t, el("span")); g.append(b); }); al.append(el("p", "", "Machine taken, or you don’t have it? Take one of these."), g); bd.append(al); }
     const q = wa("alt", "Ask Kam about this move", "Hi Kam, " + v.name + ": "); q.style.marginTop = "20px"; bd.append(q); o.append(vd, b1, bd); $.append(o); dock(); top();
   }
-  const FK = () => window.KLFORM, canSee = () => !!(FK() && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
+  const FK = () => window.KLFORM, canSee = () => !!(!only() && FK() && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
   const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
   function watch(v, it) {
     const k = FK().kind(v.man), w = el("div", "cam"), vid = el("video"), cv = el("canvas"), top1 = el("div", "ctop"), low = el("div", "clow"), n = el("b", "crep", "0"), cue = el("p", "ccue", ""), tip = el("div", "ctip"); let stream = null, run1 = false, E = null, face = "user", raf = 0, said = "", lastN = 0, lastT = 0, sound = X.sound !== false, busy = false, over = false;
@@ -137,7 +140,7 @@
     const msg = () => "Hi Kam, day " + (day + 1) + " done 👌\n\n" + title(day) + (short ? ", the short one" : "") + (l.m && l.m < 240 ? ", " + l.m + " min" : "") + "\n" + wk + " of " + N + " this week" + (l.w ? "\nWalked " + l.w + " min after" : "\nNo walk yet") + (felt ? "\nIt felt: " + felt : "") + (used.length ? "\n\nMy weights:\n" + used.map(i => i.name + " " + num(X.kg[i.man].k) + "kg").join("\n") : "");
     const mark = () => { used.forEach(i => { const q = X.kg[i.man]; if (!q.a) q.a = q.k; q.p = q.k; q.ok = felt !== "too hard"; }); save(); }, g = wa("go", "Send it to Kam", msg()), c = el("div", "ch"); mark();
     b.append(el("h3", "", "How did it feel?")); ["Easy", "Just right", "Too hard"].forEach(t => { const x = bt(felt === t.toLowerCase() ? "on" : "", t, () => { felt = t.toLowerCase(); l.f = felt; mark(); [...c.children].forEach(z => { z.className = z === x ? "on" : ""; }); g.href = WA + encodeURIComponent(msg()); }); c.append(x); });
-    const wd = l.w ? bt("alt", "Walk done 👌", () => walk(l)) : bt("go", "Start my walk", () => walk(l)); if (!l.w) g.className = "alt"; b.append(c, wd, g, bt("alt", "What do I eat now?", () => show(2)), bt("alt", "Back to today", () => show(0))); w.append(b); $.append(w); top();
+    const wd = l.w ? bt("alt", "Walk done 👌", () => walk(l)) : bt("go", "Start my walk", () => walk(l)); if (!l.w) g.className = "alt"; b.append(c, wd, g); if (!only()) b.append(bt("alt", "What do I eat now?", () => show(2))); b.append(bt("alt", only() ? "Back to my training" : "Back to today", () => show(0))); w.append(b); $.append(w); top();
   }
 
   function walk(l) {
@@ -176,7 +179,7 @@
   window.addEventListener("popstate", () => { if (skip) { skip = false; return; } if (document.querySelector(".cam")) return push(); if (cur < 0 && plan) show(last); });
   document.addEventListener("touchstart", () => {}, { passive: true });
   document.addEventListener("visibilitychange", () => { if (live && document.visibilityState === "visible") awake(true); });
-  const TESTERS = ["3o9q18s9", "ougqjmwh"], mine = () => TESTERS.includes((/^#k-([a-z0-9]{6,12})$/.exec(location.hash) || [])[1]);
+  const TESTERS = ["3o9q18s9", "ougqjmwh"], mine = () => only() || TESTERS.includes((/^#k-([a-z0-9]{6,12})$/.exec(location.hash) || [])[1]);
   function blank() { if (location.hash && !/^#c=/.test(location.hash) && !mine()) { location.replace("/plan/" + location.hash); return; } const c = /^#c=([\w-]+)$/.exec(location.hash); if (c) { try { window.KLDAY.kit(KIT); window.KLDAY.kam(c[1]); return; } catch (e) { wipe(); } } if (plan) return; wipe(); const w = el("div", "stop"); w.append(scene("gym", "full"), logo(), el("h1", "", "Let’s get you the right link."), el("p", "", "This one doesn’t open your training. Message Kam and he sends you yours."), wa("go", "Message Kam", "Hi Kam, my training link isn’t opening. Can you send me mine?")); $.append(w); }
   window.KAMLIFE_TRAIN = { next: () => "", reps: () => [], show: (_, p) => { if (!mine()) return; plan = p; code = (/^#k-([a-z0-9]{6,12})$/.exec(location.hash) || [])[1] || ""; yr = (window.KAMLIFE_YEARS || {})[code] || null; load(); short = false; const k = Object.keys(S.done).pop(); day = k ? +k.split(".")[0] : (S.last + 1) % p.days.length; if (!p.days[day]) day = 0; Y.init(KIT); show(0); } };
   window.addEventListener("hashchange", () => { plan = null; setTimeout(blank); }); setTimeout(blank);
