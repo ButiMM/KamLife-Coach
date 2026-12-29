@@ -1365,7 +1365,7 @@ ${goal === "fat_loss" ? "Fat loss focus: protein and veg first, carbs last. Cut 
   // ---- CONNECT STEPS — sync from health apps ----
   const isConnectSteps = /\b(connect(ing)?(\s+my)?\s+steps?|sync(ing)?(\s+my)?\s+steps?|link(ing)?(\s+my)?\s+(health\s+app|step\s+tracker|google\s+fit|apple\s+health|samsung\s+health|fitbit)|connect\s+(google\s+fit|apple\s+health|health\s+app|step\s+tracker|fitbit)|auto\s+(sync|track|log)\s+steps?|step\s+(sync|auto|connect)|auto.*steps?)\b/i.test(m);
   if (isConnectSteps) {
-    const appUrl = process.env.APP_URL || "https://kamlife.co.za";
+    const appUrl = process.env.APP_URL || "https://www.kamlife.co.za";
     const setupUrl = `${appUrl}/connect-steps?phone=${encodeURIComponent(phone)}`;
     const connectReply = `Tap this link on your phone — your personal setup page is ready:\n\n${setupUrl}\n\nWorks for both Android and iPhone. Your link is already filled in. Takes 2 minutes.\n\nReply *steps connected* once done and I'll confirm it's working.`;
     await logChat(user.id, message, connectReply, "STEPS_CONNECT_GUIDE");

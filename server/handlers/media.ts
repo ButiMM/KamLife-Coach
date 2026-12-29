@@ -773,7 +773,7 @@ export async function handleMediaMessage(ctx: {
         : undefined;
       const foodVisionDecision = selectVisionModel("food_photo", isCoach ? "active" : user.subscriptionStatus);
       if (!foodVisionDecision.allowed) {
-        return `${clientName}, your subscription is not currently active. Reactivate at kamlife.co.za to get your meals analysed — or type what you ate and I'll give you an estimate: e.g. "pap, chicken, spinach".`;
+        return `${clientName}, your subscription is not currently active. Reactivate at www.kamlife.co.za to get your meals analysed — or type what you ate and I'll give you an estimate: e.g. "pap, chicken, spinach".`;
       }
       // DAILY VISION CAP — past today's budget, ask them to type it. A spammer hits this; nobody else does.
       if (!(await allowExpensiveOp(user.id, "vision"))) {
