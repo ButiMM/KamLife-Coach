@@ -74,7 +74,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     // 18 Dec (founder): the first screen carried a huge "R250" and "6am" that read as prices and opening times,
     // and the rebuild had cut the client reviews to two. All six show; the hero says who's coached, not the price.
     const hero = startJs.slice(startJs.indexOf('<section class="hero v-hero"'), startJs.indexOf("</section>", startJs.indexOf('<section class="hero v-hero"')));
-    check("the first screen says hundreds of clients are coached, shows no price or hours, and the page shows all six client reviews", hero.includes("Hundreds of clients, coached personally by me on WhatsApp.") && !hero.includes("6am") && !hero.includes("R${PRICE}") && startJs.includes("+testimonialsHtml(CLIENT_QUOTES)") && (startJs.match(/consent:true/g) || []).length >= 6 && startJs.includes("Meet your coach.") && startJs.includes("Lose it."));
+    check("the first screen says who coaches, where, and that it is for people who train, shows no price or hours, and the page shows all six client reviews", hero.includes("I coach you personally on WhatsApp") && hero.includes("already train") && !hero.includes("6am") && !hero.includes("R${PRICE}") && startJs.includes("+testimonialsHtml(CLIENT_QUOTES)") && (startJs.match(/consent:true/g) || []).length >= 6 && startJs.includes("Meet your coach.") && startJs.includes("Lose it."));
   }
   {
     // 27 Dec: two links open the new page (workout, body, food, year, ask). Everyone else stays on theirs, and every picture it asks for must exist.
@@ -165,9 +165,10 @@ check("page watch names the biggest drop-off", sum.todaySoFar.biggestDrop?.from 
   check(`every answer combination gets the right result, picture and message (${n})${bad.size ? `: ${[...bad].join(", ")}` : ""}`, n === 20160 && !bad.size);
   for (const med of ["refer", "unsure", "minor"]) check(`"${med}" stops straight after the health question, before coaching or price`, ["MEDICAL", "GUARDIAN"].includes(page.routeAnswers({ med }, true).outcome));
   check("the health question still names pregnancy, heart, surgery, eating disorders and under 18", /pregnant.*heart condition.*recent surgery.*eating disorder/.test(Q.med.find((o: any) => o[0] === "refer")[1]) && /under 18/.test(Q.med.find((o: any) => o[0] === "minor")[1]));
-  check("the page speaks to South Africans about the food they eat (27 Dec, founder)", ["On the South African food you already eat.", "Keep your pap.", "Pap and chicken", "The braai", "Seven colours"].every(x => startJs.includes(x)) && Q.eat[0][1].startsWith("Pap"));
+  check("the page speaks to South Africans about the food they eat (27 Dec, founder)", ["the South African food you already eat.", "Keep your pap.", "Work lunchbox", "Pap and beans", "A kota"].every(x => startJs.includes(x)) && Q.eat[0][1].startsWith("Pap"));
   check("picking Woman after Man drops the chest answer, from the first screen too (PR 852 review)", (startJs.match(/setSex\(b\.dataset\.sex\)/g) || []).length === 2 && !/answers\.sex=b\.dataset/.test(startJs));
-  check("every body part can light up on both figures", Q.focus.every((o: any) => ["f", "m"].every(x => existsSync(`client/public/start/body/${x}-${o[0]}.webp`))));
+  const plates = [...startJs.slice(startJs.indexOf("const plates="), startJs.indexOf("const talk=")).matchAll(/\["([a-z]+)",/g)].map(x => x[1]);
+  check("the website shows only real people and real plates: no made-up gym, model or 3D figure (29 Dec, founder)", !/start\/body|plan\/gym|plan\/t\/|plan\/plate\/s|start\/room/.test(startJs + readFileSync("client/public/start/index.html", "utf8")) && plates.length === 8 && plates.every(x => existsSync(`client/public/start/plates/${x}.webp`)));
   const who = { sex: "f", goal: "shape", focus: ["glutes"], now: "3-4", can: "4", kit: "gym", need: ["weekends"], eat: "cook", move: "sit", med: "glp", commit: "ready", start: "looking", name: "Lerato M", age: "25-34", place: "Accra" };
   const r = page.routeAnswers(who, true), m = page.messageFor(who, r);
   check("the WhatsApp message opens with who she is, says what she wants, how she trains and eats, and carries her programme code",
