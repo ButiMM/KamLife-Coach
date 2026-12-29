@@ -38,3 +38,4 @@ export const HOME = {
   lateralbottle: { pose(p, b) { const o = stand(b, 3), s = sh(b, o.hip, 3), a = lerp(8, 85, p) * D, r = b.arm + 0.02; return { ...o, hands: two({ grab: s.clone().add(v(Math.sin(a) * r, -0.07 - 0.03 * p, -Math.cos(a) * r + 0.01)), grip: G.neu, pole: v(0.15, 1, -0.25) }) }; }, build: g => new Home(g).bottles(), after: (k, o, H) => k(H) },
   rearflybottle: { pose(p, b) { const o = bent(b, 66), s = sh(b, o.hip, o.T), q = rx(o.T), a = lerp(3, 82, p) * D, r = b.arm + 0.015; return { ...o, neck: 42, hands: two({ grab: s.clone().add(at(q, v(Math.sin(a) * r, -Math.cos(a) * r, -0.02))), grip: at(q, v(0, 0, 1)), pole: v(0.3, 0.9, 0.1) }) }; }, build: g => new Home(g).bottles(), after: (k, o, H) => k(H) },
 };
+export { Home, stand, bent, hinge, hips, palms, reach, ball, G };
