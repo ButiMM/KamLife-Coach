@@ -96,3 +96,12 @@ export async function engagementCommand(): Promise<string> {
 
   return `📊 *Engagement*\n\n${bands}${curve}${risk}${trig}`;
 }
+
+/** Founder word "links": his private client list and the private training links. */
+export const TEST_LINKS = ["3o9q18s9", "ougqjmwh"];
+const BASE = "https://www.kamlife.co.za/plan/t/";
+export async function linksReply(): Promise<string> {
+  const { coachToken, linkKey, COACH_DAYS } = await import("../workout-viewer"), t = coachToken();
+  if (!t) return "The links aren't set up on the server yet.";
+  return `*Your clients:*\n${BASE}#coach.${t}\n\nOnly for you, don't forward it. It works for ${COACH_DAYS} days, then send *links* again.\n\n*Private links:*\n${TEST_LINKS.map((c, i) => `${i ? "The other tester" : "You"}: ${BASE}#k-${c}.${linkKey(c)}`).join("\n\n")}`;
+}

@@ -6,11 +6,11 @@
  * it only ever renders the client's own prescribed workout, server-rendered from the
  * same source of truth the WhatsApp message uses, so it can never drift from the plan.
  */
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response } from "express";
 import { db } from "../db";
 import { users } from "../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, askGate, askSystem, type LogRow, type AskTurn } from "../workout-viewer";
+import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, askGate, askSystem, cleanKeep, cleanCfg, isMadeLink, linkKey, newLinkCode, okCoachToken, okLinkKey, type LogRow, type AskTurn } from "../workout-viewer";
 import { COACH_K_SYSTEM } from "../coach-prompt";
 import { isCrisisMessage, crisisReply } from "../crisis-reply";
 import { detectEscalation } from "../safety-detection";
@@ -192,4 +192,75 @@ function planFor(code: string): string {
     } catch {}
   }
   return "";
+}
+
+export function registerLinkKeepRoutes(app: Express): void {
+  const mine = (req: Request, res: Response): string | null => {
+    const code = String(req.params.code);
+    res.setHeader("Cache-Control", "no-store");
+    if (/^[a-z0-9]{6,12}$/.test(code) && okLinkKey(code, String(req.headers["x-link-key"] || ""))) return code;
+    res.status(403).json({ error: "key" }); return null;
+  };
+  const run = (f: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response) => {
+    f(req, res).catch((e: any) => { console.error("[KEEP]", e?.message); if (!res.headersSent) res.status(500).json({ error: "failed" }); });
+  };
+
+  const rows = (r: any): any[] => r.rows ?? r;
+  app.get("/api/my/:code/keep", run(async (req, res) => {
+    const code = mine(req, res); if (!code) return;
+    const x = rows(await db.execute(sql`UPDATE link_keep SET opened_at = COALESCE(opened_at, NOW()) WHERE code = ${code} RETURNING data, cfg, state, agreed_at, updated_at`))[0];
+    if (!x) return res.json({ kept: false });
+    if (x.state === "off") return res.json({ kept: false, state: "off" });
+    res.json({ kept: !!x.agreed_at, state: x.state, cfg: x.cfg, ...(x.agreed_at ? { data: x.data, at: x.updated_at } : {}) });
+  }));
+
+  app.post("/api/my/:code/keep", run(async (req, res) => {
+    const code = mine(req, res); if (!code) return;
+    const k = cleanKeep(req.body); if (!k) return res.status(400).json({ error: "body" });
+    // Only their own yes lets anything in. After a delete, another phone of theirs must not bring it back.
+    const data = JSON.stringify(k.data);
+    const r = k.first && !isMadeLink(code)
+      ? await db.execute(sql`INSERT INTO link_keep (code, data, report, agreed_at) VALUES (${code}, ${data}::jsonb, ${k.report}, NOW()) ON CONFLICT (code) DO UPDATE SET data = EXCLUDED.data, report = EXCLUDED.report, agreed_at = COALESCE(link_keep.agreed_at, NOW()), updated_at = NOW() RETURNING code`)
+      : await db.execute(sql`UPDATE link_keep SET data = ${data}::jsonb, report = ${k.report}, agreed_at = COALESCE(agreed_at, NOW()), updated_at = NOW() WHERE code = ${code} AND (agreed_at IS NOT NULL OR ${k.first}) RETURNING code`);
+    if (!rows(r).length) return res.status(410).json({ error: "gone" });
+    res.json({ ok: true });
+  }));
+
+  // A link Kam made keeps its name and programme; everything they trained is wiped.
+  app.delete("/api/my/:code/keep", run(async (req, res) => {
+    const code = mine(req, res); if (!code) return;
+    if (isMadeLink(code)) await db.execute(sql`UPDATE link_keep SET data = '{}'::jsonb, report = '', agreed_at = NULL, updated_at = NOW() WHERE code = ${code}`);
+    else await db.execute(sql`DELETE FROM link_keep WHERE code = ${code}`);
+    res.json({ ok: true });
+  }));
+
+  const coach = (req: Request, res: Response): boolean => {
+    res.setHeader("Cache-Control", "no-store");
+    if (okCoachToken(String(req.headers["x-coach-token"] || ""))) return true;
+    res.status(403).json({ error: "key" }); return false;
+  };
+
+  app.get("/api/coach-keep", run(async (req, res) => {
+    if (!coach(req, res)) return;
+    const l = rows(await db.execute(sql`SELECT code, report, name, cfg, state, made_at, opened_at, agreed_at, updated_at, data->'x'->'log' AS log, data->'x'->'kg' AS kg FROM link_keep ORDER BY updated_at`));
+    res.json({ clients: l.map((x) => ({ code: x.code, r: x.report, at: x.updated_at, ...(x.cfg ? { key: linkKey(x.code), name: x.name, cfg: x.cfg, state: x.state, made: x.made_at, opened: x.opened_at, agreed: x.agreed_at, log: x.log, kg: x.kg } : {}) })) });
+  }));
+
+  // Make a link ("new"), or change, pause or remove one.
+  app.post("/api/coach-keep/:code", run(async (req, res) => {
+    if (!coach(req, res)) return;
+    const made = req.params.code === "new", code = made ? newLinkCode() : String(req.params.code), b = req.body ?? {}, cfg = cleanCfg(b.cfg);
+    if (made) {
+      if (!cfg) return res.status(400).json({ error: "body" });
+      await db.execute(sql`INSERT INTO link_keep (code, name, cfg) VALUES (${code}, ${cfg.name}, ${cfg.cfg})`);
+      return res.json({ code, key: linkKey(code) });
+    }
+    if (!isMadeLink(code)) return res.status(400).json({ error: "body" });
+    const r = b.remove === true ? await db.execute(sql`DELETE FROM link_keep WHERE code = ${code} RETURNING code`)
+      : cfg ? await db.execute(sql`UPDATE link_keep SET cfg = ${cfg.cfg}, name = ${cfg.name} WHERE code = ${code} RETURNING code`)
+      : b.state === "on" || b.state === "off" ? await db.execute(sql`UPDATE link_keep SET state = ${b.state} WHERE code = ${code} RETURNING code`) : null;
+    if (!r) return res.status(400).json({ error: "body" });
+    if (!rows(r).length) return res.status(404).json({ error: "gone" });
+    res.json({ ok: true, key: linkKey(code) });
+  }));
 }

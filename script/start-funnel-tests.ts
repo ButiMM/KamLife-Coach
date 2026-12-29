@@ -96,9 +96,9 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("the food builder only plates foods the client ticked and is not allergic to, and every food has its picture", used.length > 50 && used.every((k: string) => eat.includes(k) && !K.F[k].al.includes("egg") && !K.F[k].al.includes("milk")) && Object.values(K.F).every((f: any) => existsSync(P + "f/" + f.pic + ".webp")));
   }
   {
-    // 28 Dec: the new training page. Every move it lists as new has its start, finish and small picture.
-    const T = "client/public/plan/t/", list = JSON.parse(/const NEW = (\{.*?\});/.exec(readFileSync(T + "t.js", "utf8"))![1].replace(/([fm]):/g, '"$1":'));
-    check("every new training move has its start and finish picture", ["f", "m"].every((x) => list[x].every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))) && list.f.length > 0);
+    // 29 Dec: one 3D trainer for every move. Each move it lists has its start, finish and small picture, woman and man.
+    const T = "client/public/plan/t/", list = JSON.parse(/const GYM = (\[.*?\]);/s.exec(readFileSync(T + "t.js", "utf8"))![1]);
+    check("every training move has its start and finish picture, woman and man", list.length >= 66 && ["f", "m"].every((x) => list.every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))));
   }
   {
     // 28 Dec: Kam's report. A day nobody reported is "not reported", never a missed day, and the advice never holds a food the client is allergic to.
@@ -106,6 +106,15 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     run("plate/plate.js"); run("t/day.js"); const Y = w.KLDAY, base = { v: 1, n: "", g: "both", x: "f", w: 6, d: "2026-12-22", tg: 8000, N: 4, f: "ggg-ggg", t: "0000000", tk: 0, q: "", s: 9000, sp: 0, sn: 5, l: 7, m: "-------", k: [], ta: 0, sw: 0, sl: { breakfast: [4, 0, 0] }, h: "", u: [], e: "know", al: ["egg", "milk"], gw: "" };
     Y.kit({}); const quiet = Y.think({ ...base }), slot = Y.think({ ...base, t: "1010101", tk: 1 }), say = Y.text(base, quiet);
     check("Kam's report says training is not reported instead of missed, and never suggests an allergen", say.includes("*Training:* not reported") && !/of 4/.test(quiet.go) && /breakfast/i.test(slot.nx) && !/egg|amasi|yoghurt/i.test(slot.nx + slot.you + slot.msg));
+    // 28 Dec: what she kept comes back on a new phone, and the public link code alone never opens it.
+    const wk: any = {}; new Function("window", "localStorage", readFileSync("client/public/plan/t/keep.js", "utf8"))(wk, { getItem: () => null });
+    const back = wk.KLKEEP.merge({ d: { name: "", kg: [{ d: "2026-12-28", k: 82 }], days: { "2026-12-28": { m: { supper: { f: ["rice"] } } } } }, x: { kg: {}, log: [] } }, { d: { name: "A", kg: [{ d: "2026-12-20", k: 84 }], days: { "2026-12-28": { steps: 8000, m: { lunch: { f: ["eggs"] } } } } }, x: { kg: { hack: { k: 60 } }, log: [{ d: "2026-12-21", n: 0 }] } });
+    const was = process.env.COACH_DASHBOARD_KEY; process.env.COACH_DASHBOARD_KEY = "test"; const keep = await import("../server/workout-viewer"), k1 = keep.linkKey("3o9q18s9")!, tok = keep.coachToken()!;
+    check("a kept link comes back whole on a new phone, and only her own key or the coach's opens it", back.d.name === "A" && back.d.kg.length === 2 && back.d.days["2026-12-28"].steps === 8000 && !!back.d.days["2026-12-28"].m.lunch && !!back.d.days["2026-12-28"].m.supper && back.x.kg.hack.k === 60 && back.x.log.length === 1
+      && keep.okLinkKey("3o9q18s9", k1) && !keep.okLinkKey("ougqjmwh", k1) && !keep.okLinkKey("3o9q18s9", "") && keep.okCoachToken(tok) && !keep.okCoachToken(tok, Date.now() + 61 * 864e5) && !keep.okCoachToken(k1) && keep.cleanKeep({ d: {}, x: {} }) === null);
+    const made = keep.newLinkCode(), cc = keep.cleanCfg("p-f3okgiynav-Lerato");
+    check("a link Kam makes has its own code and key, and only a real programme fits in it", keep.isMadeLink(made) && !keep.isMadeLink("3o9q18s9") && keep.okLinkKey(made, keep.linkKey(made)!) && cc?.name === "Lerato" && !keep.cleanCfg("p-f3okgiynav-<b>x</b> y") && !keep.cleanCfg("javascript:1"));
+    if (was === undefined) delete process.env.COACH_DASHBOARD_KEY; else process.env.COACH_DASHBOARD_KEY = was;
     // 28 Dec: he typed foods the link didn't have, and "eating out" had no way to say what you're having.
     const w2: any = { KLHOST: 1, scrollTo() {} }; new Function("window", readFileSync("client/public/plan/t/more.js", "utf8"))(w2); w.KLMORE = w2.KLMORE; run("plate/plate.js"); run("t/day.js"); const D2 = w.KLDAY, F2 = w.KLPLATE.F;
     check("the link finds the foods and takeaways people really type", ["polony", "magwinya", "inkukhu", "tin fish", "kfc", "gatsby", "coke", "noodles", "rusks", "spatlo", "chiken"].every((q) => D2.find(q, 3).length > 0) && D2.read("2 eggs, toast and avo").f.length === 3 && D2.read("kfc").ta === "KFC" && Object.keys(F2).length > 600 && Object.values(F2).every((f: any) => !f.pic || existsSync("client/public/plan/plate/f/" + f.pic + ".webp")));
@@ -115,6 +124,22 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     const reps = (sec: number) => { const e = w.KLFORM.engine("curl", 1); let t = 0; const put = (a: number) => { const l: any[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 })); l[11] = l[12] = { x: 0.5, y: 0.2, visibility: 0.9 }; l[13] = l[14] = { x: 0.7, y: 0.2, visibility: 0.9 }; const g = Math.PI - a / 57.2958; l[15] = l[16] = { x: 0.7 + 0.2 * Math.cos(g), y: 0.2 + 0.2 * Math.sin(g), visibility: 0.9 }; e.feed(t, l); t += 66; }; for (let q = 0; q < 10; q++) put(168); for (let n = 0; n < 8; n++) { for (let k = 0; k < 15; k++) put(168 - 100 * (0.5 - 0.5 * Math.cos(Math.PI * k / 15))); for (let k = 0; k < sec * 15; k++) put(68 + 100 * (0.5 - 0.5 * Math.cos(Math.PI * k / (sec * 15)))); } return e.sum(); };
     const slow = reps(2.4), fast = reps(0.5);
     check("the camera counts the reps and says when they come back too fast", slow.n === 8 && slow.clean === 8 && fast.n === 8 && fast.w === "back");
+  }
+  {
+    // 29 Dec (founder): every client gets a training link without him typing. Every gym programme must open and show its own picture for every move, and only training is open on it.
+    const w: any = {}; new Function("window", "globalThis", readFileSync("client/public/plan/build.js", "utf8"))(w, w); const B = w.KAMLIFE_BUILD, tj = readFileSync("client/public/plan/t/t.js", "utf8"), nj = readFileSync("client/public/plan/new/new.js", "utf8"), have: string[] = JSON.parse((/const GYM = (\[.*?\]);/s.exec(tj) || [])[1]);
+    // "No gym today" gives the same day at home, so the home plan of every link must be drawn too.
+    const missing = ["g", "n", "d", "b", "m", "db", "mdb"].flatMap(eq => ["f", "m"].flatMap(sx => [2, 3, 4].flatMap(d => ["", "g", "b", "a"].flatMap(fo => { const c = B.decode(B.encode({ sex: sx, days: d, eq, focus: fo, keep: true, name: "Lerato" })); return c && c.name === "Lerato" && c.days === d ? B.build(c, new Date(2027, 0, 4)).days.flatMap((x: any) => x.items.flatMap((i: any) => [i.man].concat(i.alts.map((a: any) => a.man)))).filter((m: string) => !have.includes(m)) : ["broken " + eq + sx + d + fo]; }))));
+    if (missing.length) console.log("not drawn yet:", [...new Set(missing)].join(", "));
+    check("every training link, whatever the client has at home, has the 3D trainer for every move and swap", missing.length === 0);
+    {
+    // 29 Dec: a client with a bad knee had lunges swapped out, and "No gym today" still gave her lunges.
+    const w: any = {}; new Function("window", "globalThis", readFileSync("client/public/plan/build.js", "utf8"))(w, w); const B = w.KAMLIFE_BUILD, no = ["Reverse lunge", "Chair split squat"].map(n => B.library.findIndex((v: any) => v.n === n)), c = B.decode(B.encode({ sex: "f", days: 3, eq: "g", keep: true, no }));
+    check("a move Kam takes out stays out of the home day too", !B.build({ sex: "f", days: 3, eq: "n", keep: true, no: c.no }, new Date(2027, 0, 4)).days.some((d: any) => d.items.some((i: any) => /Reverse lunge|Chair split/.test(i.name))) && readFileSync("client/public/plan/t/t.js", "utf8").includes("no: c.no || []"));
+    const { execFileSync } = await import("node:child_process"); let stamped = true; try { execFileSync("node", ["client/plan3d/stamp.cjs", "--check"]); } catch { stamped = false; }
+    check("every file of the link carries its own version, so nobody trains on an old one (run node client/plan3d/stamp.cjs)", stamped);
+  }
+  check("a set-up training link opens training only, and pregnancy, heart trouble or under 18 goes to Kam first", tj.includes("if (only()) i = 1;") && nj.includes('A.care.includes("stop") || A.care.includes("minor")') && /pregnant.*heart condition.*recent surgery/.test(nj) && /under 18/.test(nj));
   }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
@@ -185,7 +210,7 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   for (const f of ["programmes", "build"]) new Function("window", readFileSync(`client/public/plan/${f}.js`, "utf8"))(w);
   const app = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn { fromProgramme };")(w);
   const missing = new Set<string>();
-  const need = (man: string, who: string) => { if (!["f", "m"].every(s => existsSync(`client/public/plan/gym/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
+  const need = (man: string, who: string) => { if (!["f", "m"].every(s => existsSync(`client/public/plan/t/${s}/${man}_a.webp`) || existsSync(`client/public/plan/gym/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
   for (const v of w.KAMLIFE_BUILD.library) need(v.v, v.n);
   for (const k of Object.keys(w.KAMLIFE_PROGRAMMES)) for (const d of app.fromProgramme(k).days) for (const i of d.items) { need(i.man, i.name); for (const a of i.alts) need(a.man, a.name); }
   const served = ["programmes.js", "build.js", "app.js", "train.js", "index.html"].map(f => readFileSync("client/public/plan/" + f, "utf8")).join("");
@@ -423,7 +448,7 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   const B = w.KAMLIFE_BUILD, ids = B.KIT.map((k: any) => k[0]), jan = new Date("2027-01-12T10:00:00"), bad = new Set<string>(); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const machine: Record<string, string> = { legpress: "lp", calfpress: "lp", hack: "hs", legcurl: "lc", lyingcurl: "lc", legext: "le", chestpress: "cp", shoulderpress: "sp", pecdeck: "pd", rearfly: "pd", pulldown: "pl", rowwide: "sr", rowclose: "sr", hipthrust: "bb", kickback: "cb", pushdown: "cb", curlcable: "cb", facepull: "cb", goblet: "db", rdl: "db", curldb: "db", lateral: "db", bandrow: "bd", curlband: "bd" };
   for (let n = 0; n < 3000; n++) {
-    const kit = ids.filter(() => rnd() < 0.5), no = [0, 1, 2].map(() => Math.floor(rnd() * B.library.length)).filter((_, i) => i < rnd() * 4);
+    const kit = ids.filter(() => rnd() < 0.5), no = [0, 1, 2].map(() => Math.floor(rnd() * B.library.length)).filter((ix, i) => i < rnd() * 4 && !B.library[ix].e.includes("n")); // a no-equipment move is the last version there is: Kam taking that one out takes the move out
     const cfg = { sex: rnd() < 0.5 ? "f" : "m", days: 2 + Math.floor(rnd() * 3), focus: "", keep: true, gym: rnd() < 0.5, kit, no, name: "Thandi" }, back = B.decode(B.encode(cfg));
     if (!back || back.kit.join() !== kit.join() || back.no.join() !== no.join() || back.gym !== cfg.gym || back.name !== "Thandi") { bad.add("link " + B.encode(cfg)); continue; }
     const p = B.build(back, jan);
