@@ -14,11 +14,11 @@
   const store = (k, v) => { try { if (v == null) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) {} return ""; }, coach = () => store("kl-coach");
   const save = (id, b) => fetch("/api/coach-keep/" + id, { method: "POST", headers: { "content-type": "application/json", "x-coach-token": coach() }, body: JSON.stringify(b) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw j; return j; });
   const A = { kit: [], miss: [], care: [] }, forKam = () => location.hash === "#kam"; let at = 0;
-  const cfg = () => { const gym = A.at === "gym"; let kit; if (gym) kit = GYM.filter(k => !A.miss.includes(k)); else { kit = A.kit.filter(k => !["none", "multi"].includes(k)); if (A.kit.includes("multi")) kit = [...new Set(kit.concat(MULTI))]; } return { sex: A.sex, days: A.days, focus: A.focus || "", keep: true, gym, kit, name: A.name || "" }; };
+  const cfg = () => { const gym = A.at === "gym"; let kit; if (gym) kit = GYM.filter(k => !A.miss.includes(k)); else { kit = A.kit.filter(k => !["none", "multi"].includes(k)); if (A.kit.includes("multi")) kit = [...new Set(kit.concat(MULTI))]; } return { sex: A.sex, days: A.days, focus: A.focus || "", keep: true, gym, kit, no: A.no || [], name: A.name || "" }; };
   const focus = c => (FOC[c.sex].find(x => x[0] === (c.focus || "")) || ["", "All of it"])[1];
   const careText = () => A.care.filter(x => x !== "none").map(x => CARE.find(c => c[0] === x)[1].replace(/^(My|I’m|Another) /, "")).join(", ");
-  function frame(title, why, n) { $.textContent = ""; const t = el("div", "top"); t.append(logo()); if (at) t.append(bt("", "Back", () => { at--; step(); })); $.append(t); const p = el("div", "pr"), i = el("i"); i.style.width = Math.round(n * 100) + "%"; p.append(i); $.append(p, el("h1", "", title)); if (why) $.append(el("p", "why", why)); window.scrollTo(0, 0); }
-  const go = () => { at++; step(); };
+  function frame(title, why, n) { $.textContent = ""; const t = el("div", "top"); t.append(logo()); if (at || ret) t.append(bt("", "Back", () => { if (ret) { const f = ret; ret = null; f(); return; } at--; step(); })); $.append(t); const p = el("div", "pr"), i = el("i"); i.style.width = Math.round(n * 100) + "%"; p.append(i); $.append(p, el("h1", "", title)); if (why) $.append(el("p", "why", why)); window.scrollTo(0, 0); }
+  let ret = null; const go = () => { if (ret) { const f = ret; ret = null; f(); return; } at++; step(); };
   const one = (list, key, two) => { const o = el("div", "op" + (two ? " two" : "")); list.forEach(([v, t]) => { const b = bt(A[key] === v ? "on" : "", t, () => { A[key] = v; [...o.children].forEach(x => { x.className = x === b ? "on" : ""; x.setAttribute("aria-pressed", x === b); }); setTimeout(go, 200); }); b.setAttribute("aria-pressed", A[key] === v); o.append(b); }); $.append(o); };
   const many = (list, key) => { const o = el("div", "op"), d = el("div", "dk"), n = bt("go", "Next", go), alone = ["none", "stop", "minor"], paint = () => { [...o.children].forEach((b, i) => { const on = A[key].includes(list[i][0]); b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); }); n.disabled = !A[key].length; }; list.forEach(([v, t]) => o.append(bt("", t, () => { const had = A[key].includes(v); A[key] = had ? A[key].filter(x => x !== v) : alone.includes(v) ? [v] : A[key].filter(x => !alone.includes(x)).concat(v); paint(); }))); d.append(n); $.append(o, d); paint(); };
   const flags = () => { const f = A.care.filter(x => FLAG[x]).map(x => FLAG[x]).join(""); return f ? "!" + f : ""; };
@@ -63,6 +63,7 @@
       if (bad === "net") d.prepend(el("p", "ste", "That didn’t go through. Check your signal and tap again.")); $.append(d); window.scrollTo(0, y);
     }; link = id ? "" : store("kl-made-" + B.encode(c)); draw();
   }
-  function open() { const m = /^#c=([\w%~’'!-]+)$/.exec(location.hash), e = /^#e=([a-z0-9]{10})\.([\w%~’'!-]+)$/.exec(location.hash); if (m) check(m[1]); else if (e) check(e[2], e[1]); else { at = 0; step(); } }
+  const CHAT = { $, el, bt, wa, logo, A, B, HOME, MISS, FOC, CARE, coach, edit: (i, f) => { ret = f; at = i; step(); }, done: () => { location.hash = "c=" + B.encode(cfg()).slice(1) + flags(); } };
+  function open() { if (location.hash === "#chat") return window.KLCHAT(CHAT); const m = /^#c=([\w%~’'!-]+)$/.exec(location.hash), e = /^#e=([a-z0-9]{10})\.([\w%~’'!-]+)$/.exec(location.hash); if (m) check(m[1]); else if (e) check(e[2], e[1]); else { at = 0; step(); } }
   window.addEventListener("hashchange", open); open();
 })();

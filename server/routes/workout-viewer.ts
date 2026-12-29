@@ -16,7 +16,10 @@ import { isCrisisMessage, crisisReply } from "../crisis-reply";
 import { detectEscalation } from "../safety-detection";
 import fs from "fs";
 import path from "path";
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
+import { scribeTranscribe } from "../elevenlabs";
+import { stripKnownNoSpeechMarkers } from "../understanding/sa-transcript";
+import { readPrompt, cleanRead, chatText, type ChatLine } from "../chat-reader";
 import { metered } from "../gpt";
 import { MODEL } from "../ai-offline";
 import { sastDayKey } from "../sast";
@@ -262,5 +265,43 @@ export function registerLinkKeepRoutes(app: Express): void {
     if (!r) return res.status(400).json({ error: "body" });
     if (!rows(r).length) return res.status(404).json({ error: "gone" });
     res.json({ ok: true, key: linkKey(code) });
+  }));
+
+  // "Add from a chat": his phone unpacks the export and sends it here piece by piece. Read, answered, forgotten.
+  app.post("/api/coach-chat/voice", express.raw({ type: () => true, limit: "16mb" }), run(async (req, res) => {
+    if (!coach(req, res)) return;
+    if (!Buffer.isBuffer(req.body) || req.body.length < 200) return res.status(400).json({ error: "audio" });
+    if (!allow("coach", "voice", 600)) return res.status(429).json({ error: "slow down" });
+    const x = String(req.query.x || "").toLowerCase(), ext = ["opus", "ogg", "m4a", "mp3", "aac", "wav"].includes(x) ? (x === "opus" ? "ogg" : x) : "ogg";
+    const ab = req.body.buffer.slice(req.body.byteOffset, req.body.byteOffset + req.body.byteLength) as ArrayBuffer;
+    let text = (await scribeTranscribe(ab, ext).catch(() => null))?.text || "";
+    if (!text.trim()) text = (await openai.audio.transcriptions.create({ file: await toFile(req.body, `note.${ext}`), model: MODEL.transcribe }))?.text || "";
+    res.json({ text: stripKnownNoSpeechMarkers(text).trim().slice(0, 6000) });
+  }));
+
+  app.post("/api/coach-chat/photo", express.raw({ type: ["image/jpeg"], limit: "3mb" }), run(async (req, res) => {
+    if (!coach(req, res)) return;
+    if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: "image" });
+    if (!allow("coach", "chatphoto", 200)) return res.status(429).json({ error: "slow down" });
+    const r = await openai.chat.completions.create({
+      model: MODEL.vision, max_tokens: 200, temperature: 0,
+      messages: [{ role: "system", content: "Name the gym or home training equipment in this photo, in one plain sentence (for example: \"Two dumbbells marked 5kg, a flat bench, a home multi-gym with a leg curl and a lat pulldown\"). Only what you can clearly see. Never describe people. If there is no training equipment, answer exactly: no equipment." }, { role: "user", content: [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${req.body.toString("base64")}` } }] }],
+    });
+    res.json({ text: String(r.choices[0]?.message?.content || "").trim().slice(0, 500) });
+  }));
+
+  // Sent as plain text: a year of chat is far bigger than the 100kb the other JSON pages are held to.
+  app.post("/api/coach-chat/read", express.text({ type: "text/plain", limit: "3mb" }), run(async (req, res) => {
+    if (!coach(req, res)) return;
+    let b: any = {}; try { b = JSON.parse(String(req.body)); } catch { return res.status(400).json({ error: "body" }); }
+    const l: ChatLine[] = (Array.isArray(b?.lines) ? b.lines : []).slice(0, 20_000).map((x: any, i: number) => ({ n: i + 1, who: String(x?.who || "").slice(0, 40), at: String(x?.at || "").slice(0, 20), text: String(x?.text || "").slice(0, 4000), voice: x?.voice === true }));
+    const moves: string[] = (Array.isArray(b?.moves) ? b.moves : []).slice(0, 150).map((x: any) => String(x).slice(0, 60)), client = String(b?.client || "").slice(0, 40);
+    if (!l.length || !client) return res.status(400).json({ error: "body" });
+    if (!allow("coach", "chatread", 150)) return res.status(429).json({ error: "slow down" });
+    const r = await openai.chat.completions.create({
+      model: MODEL.strong, max_tokens: 1500, temperature: 0, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: readPrompt(client, moves) }, { role: "user", content: chatText(l) }],
+    });
+    res.json(cleanRead(JSON.parse(r.choices[0]?.message?.content || "{}"), l.length, moves));
   }));
 }

@@ -113,6 +113,10 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("a kept link comes back whole on a new phone, and only her own key or the coach's opens it", back.d.name === "A" && back.d.kg.length === 2 && back.d.days["2026-12-28"].steps === 8000 && !!back.d.days["2026-12-28"].m.lunch && !!back.d.days["2026-12-28"].m.supper && back.x.kg.hack.k === 60 && back.x.log.length === 1
       && keep.okLinkKey("3o9q18s9", k1) && !keep.okLinkKey("ougqjmwh", k1) && !keep.okLinkKey("3o9q18s9", "") && keep.okCoachToken(tok) && !keep.okCoachToken(tok, Date.now() + 61 * 864e5) && !keep.okCoachToken(k1) && keep.cleanKeep({ d: {}, x: {} }) === null);
     const made = keep.newLinkCode(), cc = keep.cleanCfg("p-f3okgiynav-Lerato");
+    // 29 Dec: a client's chat becomes her setup. An answer the chat doesn't say is never filled in.
+    const cr = await import("../server/chat-reader"), got = cr.cleanRead({ name: { v: "Naledi", line: 1 }, days: { v: 5, line: 2 }, at: { v: "home", line: 99 }, kit: { v: ["db", "rocket"], line: 2 }, care: { v: "knee", line: 1 }, agreed: [{ text: "Starts Monday", line: 0 }] }, 3, []);
+    check("the chat reader keeps only answers it can point to in the chat", got.found.name.v === "Naledi" && got.found.days.v === 4 && !got.found.at && got.found.kit.v.join() === "db" && !got.found.care && got.agreed.length === 0
+      && cr.chatText(Array.from({ length: 5000 }, (_, i) => ({ n: i + 1, who: "A", at: "1/1", text: "x".repeat(60) }))).length < 86_000);
     check("a link Kam makes has its own code and key, and only a real programme fits in it", keep.isMadeLink(made) && !keep.isMadeLink("3o9q18s9") && keep.okLinkKey(made, keep.linkKey(made)!) && cc?.name === "Lerato" && !keep.cleanCfg("p-f3okgiynav-<b>x</b> y") && !keep.cleanCfg("javascript:1"));
     if (was === undefined) delete process.env.COACH_DASHBOARD_KEY; else process.env.COACH_DASHBOARD_KEY = was;
     // 28 Dec: he typed foods the link didn't have, and "eating out" had no way to say what you're having.
