@@ -27,9 +27,8 @@ check("an oversized body is dropped", parseFunnelEvent(JSON.stringify({ step: "l
 const { existsSync, readFileSync, readdirSync } = await import("node:fs");
 const startJs = readFileSync("client/public/start/app.js", "utf8");
 const payHtml = readFileSync("client/public/pay/index.html", "utf8");
-// 16 Dec rebuild: the results row holds exactly three, so a wide screen never shows an empty hole.
-check("the results row holds a multiple of three, so it never leaves an empty hole on wide screens", (() => { const line = startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))); return line.length > 0 && (line.split("{img:").length - 1 + line.split("{video:").length - 1) % 3 === 0; })());
-check("the client results are one swipe row, not nine full screens (23 Dec: they took half the page)", /\.v-results\{display:flex;[^}]*overflow-x:auto/.test(readFileSync("client/public/start/index.html", "utf8")));
+// 29 Dec (founder): "their bodies are cut out". Two complete before-and-afters at the top, six more in one wall, nobody hidden behind a swipe.
+check("the start page opens on two whole clients and shows six more at once below, none cut in half", (() => { const names = (a: string) => [...startJs.slice(startJs.indexOf(a), startJs.indexOf("\n", startJs.indexOf(a))).matchAll(/[[,]"(r\d\.\w+)"/g)].map(m => m[1]); const top = names("const HERO = "), more = names("const RESULTS = "); return top.length === 2 && more.length === 6 && new Set([...top, ...more]).size === 8 && [...top, ...more].every(n => existsSync("client/public/start/results/" + n)) && !/class="door"|object-fit:cover[^}]*object-position:50% 9%/.test(startJs + readFileSync("client/public/start/index.html", "utf8")); })());
 check("the start page no longer says billing is on the 1st", !startJs.includes("before the 1st"));
 // 27 Dec (founder): 330 of 396 visitors left before the first tap, so the first question now sits on the first screen, on real clients and not mannequins.
 {
@@ -74,7 +73,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     // 18 Dec (founder): the first screen carried a huge "R250" and "6am" that read as prices and opening times,
     // and the rebuild had cut the client reviews to two. All six show; the hero says who's coached, not the price.
     const hero = startJs.slice(startJs.indexOf('<section class="hero v-hero"'), startJs.indexOf("</section>", startJs.indexOf('<section class="hero v-hero"')));
-    check("the first screen says hundreds of clients are coached, shows no price or hours, and the page shows all six client reviews", hero.includes("Hundreds of clients, coached personally by me on WhatsApp.") && !hero.includes("6am") && !hero.includes("R${PRICE}") && startJs.includes("+testimonialsHtml(CLIENT_QUOTES)") && (startJs.match(/consent:true/g) || []).length >= 6 && startJs.includes("Meet your coach.") && startJs.includes("Lose it."));
+    check("the first screen says who coaches, where, and that it is for people who train, shows no price or hours, and the page shows all six client reviews", hero.includes("I coach you personally on WhatsApp") && hero.includes("already train") && !hero.includes("6am") && !hero.includes("R${PRICE}") && startJs.includes("+testimonialsHtml(CLIENT_QUOTES)") && (startJs.match(/consent:true/g) || []).length >= 6 && startJs.includes("Meet your coach.") && startJs.includes("Lose it."));
   }
   {
     // 27 Dec: two links open the new page (workout, body, food, year, ask). Everyone else stays on theirs, and every picture it asks for must exist.
@@ -118,7 +117,6 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("the camera counts the reps and says when they come back too fast", slow.n === 8 && slow.clean === 8 && fast.n === 8 && fast.w === "back");
   }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
-  check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
 }
 
@@ -165,9 +163,10 @@ check("page watch names the biggest drop-off", sum.todaySoFar.biggestDrop?.from 
   check(`every answer combination gets the right result, picture and message (${n})${bad.size ? `: ${[...bad].join(", ")}` : ""}`, n === 20160 && !bad.size);
   for (const med of ["refer", "unsure", "minor"]) check(`"${med}" stops straight after the health question, before coaching or price`, ["MEDICAL", "GUARDIAN"].includes(page.routeAnswers({ med }, true).outcome));
   check("the health question still names pregnancy, heart, surgery, eating disorders and under 18", /pregnant.*heart condition.*recent surgery.*eating disorder/.test(Q.med.find((o: any) => o[0] === "refer")[1]) && /under 18/.test(Q.med.find((o: any) => o[0] === "minor")[1]));
-  check("the page speaks to South Africans about the food they eat (27 Dec, founder)", ["On the South African food you already eat.", "Keep your pap.", "Pap and chicken", "The braai", "Seven colours"].every(x => startJs.includes(x)) && Q.eat[0][1].startsWith("Pap"));
+  check("the page speaks to South Africans about the food they eat (27 Dec, founder)", ["the South African food you already eat.", "Keep your pap.", "Work lunchbox", "Pap and beans", "A kota"].every(x => startJs.includes(x)) && Q.eat[0][1].startsWith("Pap"));
   check("picking Woman after Man drops the chest answer, from the first screen too (PR 852 review)", (startJs.match(/setSex\(b\.dataset\.sex\)/g) || []).length === 2 && !/answers\.sex=b\.dataset/.test(startJs));
-  check("every body part can light up on both figures", Q.focus.every((o: any) => ["f", "m"].every(x => existsSync(`client/public/start/body/${x}-${o[0]}.webp`))));
+  const plates = [...startJs.slice(startJs.indexOf("const plates="), startJs.indexOf("const talk=")).matchAll(/\["([a-z]+)",/g)].map(x => x[1]);
+  check("the website shows only real people and real plates: no made-up gym, model or 3D figure (29 Dec, founder)", !/start\/body|plan\/gym|plan\/t\/|plan\/plate\/s|start\/room/.test(startJs + readFileSync("client/public/start/index.html", "utf8")) && plates.length === 8 && plates.every(x => existsSync(`client/public/start/plates/${x}.webp`)));
   const who = { sex: "f", goal: "shape", focus: ["glutes"], now: "3-4", can: "4", kit: "gym", need: ["weekends"], eat: "cook", move: "sit", med: "glp", commit: "ready", start: "looking", name: "Lerato M", age: "25-34", place: "Accra" };
   const r = page.routeAnswers(who, true), m = page.messageFor(who, r);
   check("the WhatsApp message opens with who she is, says what she wants, how she trains and eats, and carries her programme code",
