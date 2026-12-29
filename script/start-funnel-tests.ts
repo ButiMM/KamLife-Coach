@@ -50,6 +50,13 @@ check("the pay page carries the same brand line as the start page", payHtml.incl
 
 // kamlife.co.za opens on the /start page, not the Coach K app.
 const { isKamlifeDomain } = await import("../server/static");
+// 29 Dec (founder): the address without www opens nothing, so nobody may ever be sent to it.
+{
+  const bare: string[] = [];
+  const scan = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = dir + "/" + e.name; if (e.isDirectory()) scan(p); else if (/\.(ts|tsx|js|html)$/.test(e.name) && p !== "server/static.ts") for (const l of readFileSync(p, "utf8").split("\n")) if (!/^\s*\/\//.test(l) && /(?<!www\.)(?<![\w@-])kamlife\.co\.za/i.test(l)) bare.push(p); } };
+  ["client/public/start", "client/public/pay", "client/public/plan", "server"].forEach(scan);
+  check(`every KamLife address people see or tap starts with www${bare.length ? `: ${bare.join(", ")}` : ""}`, bare.length === 0);
+}
 check("www.kamlife.co.za and kamlife.co.za go to /start", isKamlifeDomain("www.kamlife.co.za") && isKamlifeDomain("KamLife.co.za:443"));
 check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-production.up.railway.app") && !isKamlifeDomain(undefined));
 {

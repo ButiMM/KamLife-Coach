@@ -189,7 +189,7 @@ export function registerHealthSyncRoutes(app: Express): void {
   // GET /connect-steps?phone=+27XXXXXXX — mobile setup page
   app.get("/connect-steps", (req, res) => {
     const phone = (req.query.phone as string | undefined) || "";
-    const appUrl = process.env.APP_URL || "https://kamlife.co.za";
+    const appUrl = process.env.APP_URL || "https://www.kamlife.co.za";
     const webhookUrl = buildStepsWebhookUrl(appUrl, phone);
     const safeUrl = webhookUrl.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const html = CONNECT_STEPS_HTML.replace("{{WEBHOOK_URL}}", safeUrl);
