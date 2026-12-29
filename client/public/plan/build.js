@@ -90,7 +90,7 @@
     const kit = c.kit, order = c.gym ? "gdmbn" : MULTI.some(k => kit.includes(k)) ? "mdbn" : "dbn", out = [];
     order.split("").forEach(e => V.forEach((v, i) => { if (v.s === slot && v.e.includes(e) && can(v, kit) && !(c.no || []).includes(i) && !out.some(o => o.n === v.n)) out.push(v); }));
     if (slot === "rdl" && kit.includes("db")) out.sort((a, b) => (b.v === "rdl") - (a.v === "rdl"));
-    return out.length ? out : V.filter(v => v.s === slot && v.e.includes("n"));
+    return out.length ? out : V.filter((v, i) => v.s === slot && v.e.includes("n") && !(c.no || []).includes(i));
   }
   const WITH = { b: "If you have bands", d: "If you have dumbbells", m: "On a cable or multi-gym", g: "At a gym" };
   function other(slot, c, man) {
@@ -107,11 +107,11 @@
     const days = T[cfg.sex + n].map(([title, slots]) => {
       const seen = new Set();
       return { title, items: slots.split(" ").map(s => {
-        const c = choices(s, ctx), free = c.filter(v => !seen.has(v.n));
+        const c = choices(s, ctx); if (!c.length) return null; const free = c.filter(v => !seen.has(v.n));
         const same = (free.length ? free : c).filter((v, i, l) => v.e === l[0].e && !/harder/.test(v.n)), v = same[(week[s] || 0) % same.length] || c[0];
         week[s] = (week[s] || 0) + 1; seen.add(v.n);
         return item(s, v, ctx, (FOCUS[cfg.focus] || []).includes(s) ? 4 : 0);
-      }) };
+      }).filter(Boolean) };
     });
     return { sex: cfg.sex, name: cfg.name || "", place: ctx.gym ? PLACE.g : MULTI.filter(k => ctx.kit.includes(k)).length > 2 ? PLACE.m : ctx.kit.includes("db") ? PLACE.d : ctx.kit.includes("bd") ? PLACE.b : ctx.kit.length ? "At home" : PLACE.n, gym: ctx.gym, days };
   }

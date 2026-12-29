@@ -39,7 +39,7 @@ function tick(now) {
   const e = Math.min(1, dt * 3.2); if (!own) { const sway = calm || still ? 0 : Math.sin(now / 5200) * 13; view.az = lerp(view.az, aim.az + sway, e); view.el = lerp(view.el, aim.el, e); view.dist = lerp(view.dist, aim.dist, e); } else if (Math.abs(vel) > .01) { view.az += vel; vel *= Math.exp(-dt * 3.4); } view.c.forEach((c, i) => { view.c[i] = lerp(c, aim.c[i], e); });
   const sh = mode === "set" && zone(rep) > 2 && kind === "go" && !calm ? .24 : 0; Object.assign(S.view, { az: view.az + sh * Math.sin(now * .09), el: view.el, dist: view.dist * S.fit }); S.view.c.set(...view.c); S.draw(now / 1000); if (!root.classList.contains("in")) requestAnimationFrame(() => root.classList.add("in"));
 }
-const pack = s => window.KLBODY && KLBODY[s] ? Promise.resolve(KLBODY[s]) : new Promise((ok, no) => { const x = document.createElement("script"); x.src = KL3D.dir + `body-${s}.js`; x.onload = () => ok(KLBODY[s]); x.onerror = () => { x.remove(); no(new Error("body")); }; document.head.append(x); });
+const pack = s => window.KLBODY && KLBODY[s] ? Promise.resolve(KLBODY[s]) : new Promise((ok, no) => { const x = document.createElement("script"); x.src = KL3D.dir + `body-${s}.js?v=0000000`; x.onload = () => ok(KLBODY[s]); x.onerror = () => { x.remove(); no(new Error("body")); }; document.head.append(x); });
 const KL3D = window.KL3D = {
   dir: "/plan/t/k3/", dead: false, has: id => !!CUES[id], how: id => HOWTO[id] || "How to start", steps: id => CUES[id].steps,
   able: () => { if (KL3D.dead || !self.DecompressionStream || !self.ResizeObserver) return false; try { return !!document.createElement("canvas").getContext("webgl2"); } catch (e) { return false; } },

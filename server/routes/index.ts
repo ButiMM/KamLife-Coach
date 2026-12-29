@@ -16,4 +16,4 @@ export { registerPaymentRoutes } from "./payments";
 export { registerCoachRoutes } from "./coach";
 export { registerVoiceBroadcastRoutes } from "./voice-broadcast";
 export { registerHealthSyncRoutes } from "./health-sync";
-export { registerWorkoutViewerRoutes, registerMyKamlifeRoutes } from "./workout-viewer";
+export { registerWorkoutViewerRoutes, registerMyKamlifeRoutes, registerLinkKeepRoutes } from "./workout-viewer";
