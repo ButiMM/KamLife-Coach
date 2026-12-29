@@ -36,7 +36,6 @@ check("the start page no longer says billing is on the 1st", !startJs.includes("
   check("the first screen starts with one tap, Woman or Man, under Start on WhatsApp; every other start button opens question 1", /<b>Start on WhatsApp<\/b>/.test(hero) && hero.includes("${whoBtns()}") && !hero.includes("/body/") && /for\(const id of \["begin2","begin3","begin4"\]\)\{const b=document\.getElementById\(id\);if\(b\)b\.onclick=\(\)=>visit\("who"\);\}/.test(startJs) && (startJs.match(/startBtn\("begin\d","Start on WhatsApp"/g) || []).length === 3);
 }
 check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R350 is for new clients from January (28 Dec, was R450)", startJs.includes("Join by 31 December to keep R250") && payHtml.includes("Join by 31 December to keep R250") && !startJs.includes("30 November") && !payHtml.includes("30 November"));
-check("nobody reaches WhatsApp without saying who they are (22 Nov: 16 of 140 test paths arrived without name or place)", startJs.includes('link.addEventListener("click",e=>{if(!youReady()){e.preventDefault();return;}') && startJs.includes("youHtml(a)+"));
 check("the payment link shares and loads from kamlife.co.za only, so it never looks like a scam (27 Dec)", !payHtml.includes("railway.app") && payHtml.includes('property="og:url" content="https://www.kamlife.co.za/pay"') && !payHtml.includes("fonts.googleapis"));
 check("the pay page says what happens after paying, and that another bank can take a day or two", ["What happens next", "I send you your programme.", "You send me your first meal.", "a working day or two"].every(x => payHtml.includes(x)));
 // 28 Dec (founder): he asked a client for proof of payment and she sent back his own page saying "No need to send proof".
@@ -141,39 +140,33 @@ check("page watch counts today's visits and WhatsApp clicks", sum.todaySoFar.vis
 check("page watch names the biggest drop-off", sum.todaySoFar.biggestDrop?.from === "q1" && sum.todaySoFar.biggestDrop?.to === "q2");
 
 
-// Every answer that decides the result, in every combination: a result, never a dead end, and the health stops always hold.
+// 29 Dec (founder: people are not getting to me). 28 Dec: 8 started, 3 finished nine screens and a form, nobody tapped WhatsApp. Now four taps, then the button.
 {
-  const cut = startJs.indexOf("const COUNTED_OUTCOMES=");
-  (globalThis as any).window ??= globalThis;
-  new Function(readFileSync("client/public/plan/build.js", "utf8"))();
-  const page = new Function("location", startJs.slice(0, cut).replace('"use strict";', "") + ";return {Q,STEPS,routeAnswers,renderOutcome,messageFor};")({ hash: "", origin: "https://www.kamlife.co.za" });
+  const page = new Function("location", startJs.slice(0, startJs.indexOf("function setupLanding(")).replace('"use strict";', "") + ";return {Q,STEPS,routeAnswers,renderOutcome,messageFor,landingSectionsHtml};")({ hash: "#ig", origin: "https://www.kamlife.co.za" });
   const Q = page.Q; let n = 0; const bad = new Set<string>();
-  for (const sex of ["f", "m"]) for (const [now] of Q.now) for (const [can] of Q.can) for (const [kit] of Q.kit) for (const [med] of Q.med) for (const [commit] of Q.commit) for (const [start] of Q.start) for (const open of [true, false]) {
-    n++;
-    const a = { sex, goal: "shape", focus: ["stomach", "glutes"], now, can, kit, need: ["food", "time"], eat: "cook", move: "sit", med, commit, start, name: "Lerato", age: "25-34", place: "Soweto" };
-    const r = page.routeAnswers(a, open), html = page.renderOutcome(r, a), msg = page.messageFor(a, r);
+  for (const sex of ["f", "m"]) for (const [goal] of Q.goal) for (const [now] of Q.now) for (const [med] of Q.med) for (const open of [true, false]) {
+    n++; const a = { sex, goal, now, med }, r = page.routeAnswers(a, open), html = page.renderOutcome(r, a), msg = page.messageFor(a, r), stop = ["refer", "unsure", "minor"].includes(med);
     if (!html || /undefined|NaN/.test(html + msg)) bad.add("broken text");
     if (["refer", "unsure"].includes(med) !== (r.outcome === "MEDICAL") || (med === "minor") !== (r.outcome === "GUARDIAN")) bad.add(`health stop: ${med}`);
-    if (["refer", "unsure", "minor"].includes(med)) { if (html.includes("wa.me") || html.includes('id="whatsappLink"')) bad.add(`${med} reaches the coach`); }
-    else if (!html.includes('id="whatsappLink"') && !html.includes('id="followChannel"')) bad.add("dead end");
-    if (med !== "none" && html.includes('class="sess"')) bad.add("a session shown to someone with a health answer");
-    if (r.outcome === "FIT_FULL" && !msg.includes("PRIORITY LIST")) bad.add("full intake lost");
-    for (const f of html.matchAll(/src="(\/plan\/gym\/[^"]+\.webp)"/g)) if (!existsSync("client/public" + f[1])) bad.add(`missing ${f[1]}`);
+    if (stop && /wa\.me|api\.whatsapp|whatsappLink/.test(html)) bad.add(`${med} reaches the coach`);
+    if (!stop) {
+      const href = (/id="whatsappLink"[^>]*href="([^"]+)"/.exec(html) || [])[1] || "", u = new URL(href.replace(/&amp;/g, "&") || "https://x.y");
+      if (u.searchParams.get("phone") !== "27658829664" || u.searchParams.get("text") !== msg) bad.add("wrong WhatsApp link");
+      if (/<input|<form/.test(html) || html.indexOf('id="whatsappLink"') > html.indexOf('id="msgView"')) bad.add("something stands between her and WhatsApp");
+      if (!html.includes("065 882 9664") || (!open && !msg.includes("PRIORITY LIST")) || (open && !msg.includes("I’ve seen the price: R")) || !msg.includes("I train: ")) bad.add("message or number missing");
+    }
   }
-  check(`every answer combination gets the right result, picture and message (${n})${bad.size ? `: ${[...bad].join(", ")}` : ""}`, n === 20160 && !bad.size);
+  check(`four taps and she is at the WhatsApp button, in every combination (${n})${bad.size ? `: ${[...bad].join(", ")}` : ""}`, n === 840 && !bad.size && page.STEPS.map((q: any) => q.key).join() === "who,goal,now,med");
+  check("the front page builds without an error", page.landingSectionsHtml().includes("Keep your pap."));
+  check("the page still opens WhatsApp when its script doesn't load (old phone, bad signal)", /<div id="screen"[^>]*>.*href="https:\/\/api\.whatsapp\.com\/send\?phone=27658829664/.test(readFileSync("client/public/start/index.html", "utf8")) && !/\?\.[a-z([]|\?\?/i.test(startJs.replace(/"[^"]*"/g, "")));
   for (const med of ["refer", "unsure", "minor"]) check(`"${med}" stops straight after the health question, before coaching or price`, ["MEDICAL", "GUARDIAN"].includes(page.routeAnswers({ med }, true).outcome));
   check("the health question still names pregnancy, heart, surgery, eating disorders and under 18", /pregnant.*heart condition.*recent surgery.*eating disorder/.test(Q.med.find((o: any) => o[0] === "refer")[1]) && /under 18/.test(Q.med.find((o: any) => o[0] === "minor")[1]));
-  check("the page speaks to South Africans about the food they eat (27 Dec, founder)", ["the South African food you already eat.", "Keep your pap.", "Work lunchbox", "Pap and beans", "A kota"].every(x => startJs.includes(x)) && Q.eat[0][1].startsWith("Pap"));
-  check("picking Woman after Man drops the chest answer, from the first screen too (PR 852 review)", (startJs.match(/setSex\(b\.dataset\.sex\)/g) || []).length === 2 && !/answers\.sex=b\.dataset/.test(startJs));
+  check("the page speaks to South Africans about the food they eat (27 Dec, founder)", ["the South African food you already eat.", "Keep your pap.", "Work lunchbox", "Pap and beans", "A kota"].every(x => startJs.includes(x)));
   const plates = [...startJs.slice(startJs.indexOf("const plates="), startJs.indexOf("const talk=")).matchAll(/\["([a-z]+)",/g)].map(x => x[1]);
   check("the website shows only real people and real plates: no made-up gym, model or 3D figure (29 Dec, founder)", !/start\/body|plan\/gym|plan\/t\/|plan\/plate\/s|start\/room/.test(startJs + readFileSync("client/public/start/index.html", "utf8")) && plates.length === 8 && plates.every(x => existsSync(`client/public/start/plates/${x}.webp`)));
-  const who = { sex: "f", goal: "shape", focus: ["glutes"], now: "3-4", can: "4", kit: "gym", need: ["weekends"], eat: "cook", move: "sit", med: "glp", commit: "ready", start: "looking", name: "Lerato M", age: "25-34", place: "Accra" };
-  const r = page.routeAnswers(who, true), m = page.messageFor(who, r);
-  check("the WhatsApp message opens with who she is, says what she wants, how she trains and eats, and carries her programme code",
-    m.startsWith("Hi Coach 👋🏾 I'm Lerato (woman, 25-34), based in Accra. I did the KamLife check.") && ["Focus: Glutes", "At a gym, 3–4 days now", "Weekends, braais and eating out", "Home-cooked, meat and veg", "just looking", "Price: seen it"].every(x => m.includes(x)) && /p-f4g/.test(m));
-  check("someone who hasn't trained in a while is told we start light, next to her first session", page.renderOutcome({ outcome: "FIT_OPEN", grade: "C" }, { ...who, med: "none", now: "0" }).includes("We start LIGHT") && !page.renderOutcome({ outcome: "FIT_OPEN", grade: "A" }, { ...who, med: "none" }).includes("We start LIGHT"));
-  check("someone on weight-loss medicine from her doctor reaches the coach with her doctor kept in charge", r.outcome === "FIT_OPEN" && page.renderOutcome(r, who).includes("Keep your doctor in the loop") && /MED/.test(m));
-  check("someone not training yet, and someone who only wants a programme, both reach the coach", page.routeAnswers({ ...who, med: "none", now: "0" }, true).outcome === "FIT_OPEN" && page.routeAnswers({ ...who, med: "none", commit: "trainonly" }, true).outcome === "FIT_OPEN" && page.routeAnswers({ ...who, med: "none", commit: "no" }, true).outcome === "NOT_READY");
+  const glp = { sex: "f", goal: "shape", now: "3-4", med: "glp" }, r = page.routeAnswers(glp, true);
+  check("someone on weight-loss medicine from her doctor reaches the coach with her doctor kept in charge", r.outcome === "FIT_OPEN" && page.renderOutcome(r, glp).includes("Keep your doctor in the loop") && /MED/.test(page.messageFor(glp, r)));
+  check("the coach sees who already trains and where she came from (A trains, B on and off, C not yet)", /A·IG\)/.test(page.messageFor(glp, r).replace(" ·MED", "")) && page.routeAnswers({ ...glp, now: "onoff" }, true).grade === "B" && page.routeAnswers({ ...glp, now: "0" }, true).grade === "C");
 }
 check("a non-fit reason (budget) is counted", parseFunnelEvent({ step: "outcome", outcome: "BUDGET", src: "TT" })?.outcome === "BUDGET");
 check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "BUDGET", src: "TT" })?.step === "channel");

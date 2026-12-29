@@ -15,101 +15,45 @@ const CLIENT_QUOTES = [
   {firstName:"Tshiamo",win:"Feels like a superhero since he joined.",quote:"I feel like a superhero ever since I joined.",consent:true},
 ];
 const WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029VbDsTWZJP20vhfLR6a0K";
-const OPEN_TO_STARTERS = true;
 const SOURCES = new Set(["IG", "TT", "STATUS", "CELEB", "SHARE"]);
 const SRC = SOURCES.has(location.hash.slice(1).toUpperCase()) ? location.hash.slice(1).toUpperCase() : "LINK";
 const Q = {
  goal:[["weight","Lose the weight"],["shape","Lose fat and get the shape"],["muscle","Build muscle and get strong"],["keep","Keep what I’ve lost, and tone"],["fitness","Get fit and feel good again"],["guidance","I’m not sure. Help me choose"]],
- focus:[["stomach","Stomach"],["glutes","Glutes"],["legs","Legs"],["back","Back"],["shoulders","Shoulders"],["arms","Arms"],["chest","Chest"]],
- kit:[["gym","At a gym"],["db","Home, with dumbbells"],["multi","Home, with a multi-gym"],["none","Home, no equipment"]],
- now:[["0","I don’t"],["onoff","On and off"],["1-2","1–2 days"],["3-4","3–4 days"],["5+","5 or more"]],
- can:[["2","2 days"],["3","3 days"],["4","4 or more"]],
- need:[["food","I don’t know what to eat, or how much"],["weekends","Weekends, braais and eating out"],["stuck","I train, but my body doesn’t change"],["restart","I start strong, then I stop"],["time","Work, taxis, kids. No time"],["unsure","I honestly don’t know"]],
- eat:[["pap","Pap or rice, meat and gravy"],["cook","Home-cooked, meat and veg"],["buy","Kota, takeaways or work food"],["late","I barely eat until evening"]],
- move:[["sit","I sit most of the day"],["some","A bit of both"],["feet","I’m on my feet all day"]],
- med:[["none","Nothing. I’m over 18 and healthy"],["injury","An old injury you must work around"],["glp","Weight-loss medicine from my doctor, like Ozempic"],["managed","A condition I manage with my doctor, like blood pressure or diabetes, or I had a baby recently"],["refer","I’m pregnant, or I have a heart condition, recent surgery, an eating disorder history, or symptoms that worry me"],["unsure","I’m not sure what’s safe for me"],["minor","I’m under 18"]],
- commit:[["ready","Yes, I’m in"],["support","Yes, but push me"],["trainonly","I only want a programme"],["no","Not right now"]],
- start:[["now","This week"],["payday","Next payday"],["looking","I’m just looking"]]
+ now:[["0","Not yet"],["onoff","On and off"],["1-2","1–2 days a week"],["3-4","3–4 days a week"],["5+","5 days or more"]],
+ med:[["none","Nothing. I’m over 18 and healthy"],["injury","An old injury you must work around"],["glp","Weight-loss medicine from my doctor, like Ozempic"],["managed","A condition I manage with my doctor, like blood pressure or diabetes, or I had a baby recently"],["refer","I’m pregnant, or I have a heart condition, recent surgery, an eating disorder history, or symptoms that worry me"],["unsure","I’m not sure what’s safe for me"],["minor","I’m under 18"]]
 };
 const STEPS = [
  {key:"who",title:"Who am I coaching?"},
  {key:"goal",title:"What do you want?",list:"goal"},
- {key:"focus",title:"Show me where.",sub:"Tap one or two places you want to change most."},
- {key:"kit",title:"Where will you train?"},
- {key:"days",title:"Your week, honestly.",rows:[["now","Right now I train"],["can","I can really do"]]},
- {key:"need",title:"What keeps pulling you back?",sub:"Tap one or two.",list:"need",max:2},
- {key:"day",title:"A normal day for you.",rows:[["eat","My food"],["move","My days"]]},
- {key:"med",title:"Anything I must take care with?",sub:"If more than one fits, pick the most serious. This is a first check, not medical clearance.",list:"med"},
- {key:"deal",title:"This is how I coach.",rows:[["commit","Can you do that?"],["start","When do we start?"]]}
+ {key:"now",title:"Do you train right now?",sub:"Gym or home, both count.",list:"now"},
+ {key:"med",title:"Anything I must take care with?",sub:"Last one. If more than one fits, pick the most serious. This is a first check, not medical clearance.",list:"med"}
 ];
-const REQUIRED=["goal","commit","start","med"];
+const REQUIRED=["goal","now","med"];
 const HEALTH_LABELS = {none:"All good",injury:"Old injury, work around it",glp:"On weight-loss medicine from a doctor",managed:"A condition managed with a doctor"};
 const SAYS={
  goal:()=>"Perfect 👌",
- focus:a=>({weight:"Noted 👌 We start with the BASICS.",shape:"Good. Then we LIFT 🔥",muscle:"Good. HEAVY and consistent 🔥",keep:"That’s the hard part. We hold it TOGETHER 👌",fitness:"Noted 👌 Walking counts too.",guidance:"No stress. That’s my job 👌"}[a.goal]),
- kit:a=>{const f=a.focus||[];return f[0]==="all"?"All of it. I like that 🔥":f.includes("stomach")?"Noted 👌 Stomach is food, steps AND training.":"Noted 👌 It gets EXTRA sets.";},
- days:a=>({gym:"Gym 👌 I’ll use the machines you have.",db:"Dumbbells are ENOUGH 👌",multi:"Good machine to have 👌",none:"No equipment, NO problem 👌"}[a.kit]),
- need:a=>`${a.can==="4"?"4":a.can} days is PLENTY 👌`,
- day:a=>({food:"You’ll eat food you ALREADY buy 👌",weekends:"The braai STAYS. We plan for it 👌",stuck:"Then we CHANGE something 👌",restart:"That’s why you’ve got me 👌",time:"We fit it around your life 👌",unsure:"No stress. We’ll find it 👌"}[(a.need||[])[0]]),
- med:a=>({pap:"KEEP the pap. We fix the portion 👌",cook:"Good. We build on that 👌",buy:"Then we work WITH it 👌"}[a.eat]||"Noted 👌 Almost done."),
- deal:a=>a.med==="none"?"Perfect 👌 Last one.":"Thank you for telling me. We’ll talk about it first 👌"
+ now:a=>({weight:"Noted 👌 We start with the BASICS.",shape:"Good. Then we LIFT 🔥",muscle:"Good. HEAVY and consistent 🔥",keep:"That’s the hard part. We hold it TOGETHER 👌",fitness:"Noted 👌 Walking counts too.",guidance:"No stress. That’s my job 👌"}[a.goal]),
+ med:a=>a.now==="0"?"No stress. We start LIGHT 👌":a.now==="onoff"?"That’s why you’ve got me 👌":"Good. Then we make it COUNT 🔥"
 };
 function routeAnswers(a,spotsOpen){
- if(a.now)a={...a,train:trainOf(a)};
  if(["refer","unsure"].includes(a.med))return {outcome:"MEDICAL",grade:null};
  if(a.med==="minor")return {outcome:"GUARDIAN",grade:null};
  if(!REQUIRED.every(k=>Q[k].some(o=>o[0]===a[k])))return {outcome:"INCOMPLETE",grade:null};
- const notYetConsistent=a.train==="none"||(a.train==="onoff"&&a.commit==="support");
- if(notYetConsistent&&!OPEN_TO_STARTERS)return {outcome:"STARTER",grade:null};
- if(a.commit==="no")return {outcome:"NOT_READY",grade:null};
- if(notYetConsistent)return {outcome:spotsOpen?"FIT_OPEN":"FIT_FULL",grade:"C"};
- const grade=a.commit==="trainonly"?"T":a.commit==="ready"&&["gym","home"].includes(a.train)?"A":"B";
- return {outcome:spotsOpen?"FIT_OPEN":"FIT_FULL",grade};
+ return {outcome:spotsOpen?"FIT_OPEN":"FIT_FULL",grade:a.now==="0"?"C":a.now==="onoff"?"B":"A"};
 }
 function firstName(raw){const word=String(raw).trim().split(/\s+/u)[0]||"";const safe=Array.from(word.replace(/[^\p{L}\p{M}'’-]/gu,"")).slice(0,40).join("");return safe?safe.charAt(0).toLocaleUpperCase("en-ZA")+safe.slice(1):"";}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function labelFor(key,value){return (Q[key]||[]).find(o=>o[0]===value)?.[1]||"";}
-const listOf=(key,v)=>(Array.isArray(v)?v:v?[v]:[]).map(x=>x==="all"?"All over":labelFor(key,x)).filter(Boolean).join("; ");
-const trainOf=a=>a.now==="0"?"none":a.now==="onoff"?"onoff":a.kit==="gym"?"gym":"home";
-const AGES=[["18-24","18–24"],["25-34","25–34"],["35-44","35–44"],["45-54","45–54"],["55+","55+"]];
-function aboutLine(a){const n=firstName(a.name||"");if(!n)return "";const who=[a.sex==="f"?"woman":a.sex==="m"?"man":"",a.age||""].filter(Boolean).join(", ");const place=String(a.place||"").replace(/[\r\n]+/g," ").trim().slice(0,40);return `I'm ${n}${who?` (${who})`:""}${place?`, based in ${place}`:""}.`;}
-function programmeCode(a){try{return root().KAMLIFE_BUILD.encode(buildCfg(a,false)).slice(1);}catch{return "";}}
-const root=()=>typeof window==="undefined"?globalThis:window;
-const FOCUS_CODE={glutes:"g",legs:"g",back:"b",shoulders:"b",arms:"a"};
-function buildCfg(a,keep=true){const f=(a.focus||[]).map(x=>FOCUS_CODE[x]).find(Boolean)||"";return {sex:a.sex==="m"?"m":"f",days:Number(a.can)||3,eq:{gym:"g",db:"d",multi:"m",none:""}[a.kit]||"",focus:f,keep};}
+function labelFor(key,value){return ((Q[key]||[]).find(o=>o[0]===value)||[])[1]||"";}
 function messageFor(a,result){
- if(!["FIT_OPEN","FIT_FULL"].includes(result.outcome)&&!result.door)return "";
- const full=result.outcome==="FIT_FULL",code=programmeCode(a);
+ if(!["FIT_OPEN","FIT_FULL"].includes(result.outcome))return "";
+ const full=result.outcome==="FIT_FULL";
  const tag=`${full?"P·":""}${result.grade}·${SRC}${["managed","glp"].includes(a.med)?" ·MED":a.med==="injury"?" ·INJ":""}`;
- const now={"0":"not training yet",onoff:"on and off now"}[a.now]||`${String(a.now||"").replace("-","–")} days now`;
- const who=aboutLine(a);
- return `Hi Coach 👋🏾 ${who?who+" ":""}${full?"Please add me to your PRIORITY LIST for the next intake 🙏🏾":"I did the KamLife check."}
+ return `Hi Coach 👋🏾 ${full?"Please add me to your PRIORITY LIST for the next intake 🙏🏾":"I want to start."}
 🎯 I want: ${labelFor("goal",a.goal)}
-🔥 Focus: ${listOf("focus",a.focus).replace(/; /g," and ")||"All over"}
-🏋🏾 Training: ${labelFor("kit",a.kit)}, ${now}, can do ${labelFor("can",a.can)}
-🧱 Pulls me back: ${listOf("need",a.need)}
-🍽️ Food: ${labelFor("eat",a.eat)}
-👟 My day: ${labelFor("move",a.move)}
-❤️ Health: ${HEALTH_LABELS[a.med]}
-✅ Coaching: ${labelFor("commit",a.commit)}. Start: ${labelFor("start",a.start)}${full?"":`
-💳 Price: seen it (R${PRICE}/month or ${PRICE90} for 90 days)`}
-(${tag}${code?` ${code}`:""})`;
-}
-function starterMessage(){
- return `KamLife · My free 14-day starter
-
-1. Three training sessions a week, with a rest day between. Start with a short, comfortable home or gym session using movements you know. The aim is showing up, not exhausting yourself.
-
-2. Walk a little more every day. Start from what you do now and build gradually. Comfortable walking counts.
-
-3. The plate rule: roughly half vegetables, a quarter protein and a quarter starch. Think spinach or cabbage; eggs, chicken or beans; pap, rice or potato. A flexible guide, not a calorie target.
-
-Goal: do 6 sessions in 14 days, then come back to this link and answer for your current routine. No backfill or proof photos needed.
-${typeof location.origin==="string"?location.origin+"/start":"/start"}
-
-If you have an injury or a health condition, check with your treating professional before using or changing this routine. Stop if exercise causes pain or concerning symptoms. Your existing medical or nutrition advice comes first.
-
-This is a starter, not a promise of enrolment. Current health, readiness and spots still apply.`;
+🏋🏾 I train: ${labelFor("now",a.now)}
+❤️ Health: ${HEALTH_LABELS[a.med]}${full?"":`
+💳 I’ve seen the price: R${PRICE} a month or ${PRICE90} for 90 days`}
+(${a.sex==="m"?"Man":"Woman"} ${tag})`;
 }
 function channelFollowHtml(raw=WHATSAPP_CHANNEL_URL){
  const url=typeof raw==="string"?raw.trim():"";
@@ -132,7 +76,7 @@ function landingSectionsHtml(){
  +`<section class="sec who" aria-labelledby="whoTitle"><div class="wrap"><h2 id="whoTitle">Losing weight got easier. Getting the shape didn’t.</h2><p class="lead">All over South Africa people are running, doing Hyrox, or using a GLP-1. The scale goes down, and the body in the mirror still isn’t the one they wanted. That part is what KamLife is for.</p><ol class="who-l">${[["Lose it.","The fat comes down while you eat normal South African food, without starving."],["Shape it.","Strength training that builds your shoulders, back, glutes and legs."],["Keep it.","Habits that fit your real life, so you can carry on with them."]].map(([a,b])=>`<li><h3>${a}</h3><p>${b}</p></li>`).join("")}</ol></div></section>`
  +`<section class="sec food" aria-labelledby="foodTitle"><div class="wrap"><h2 id="foodTitle">Keep your pap.</h2><p class="lead">You don’t need salmon and quinoa. These are real plates, from real kitchens. We fix how much, and what goes with it.</p></div><ul class="plates" tabindex="0" aria-label="Real plates, swipe sideways">${plates.map(([f,n,say])=>`<li><img src="/start/plates/${f}.webp" width="720" height="900" loading="lazy" decoding="async" alt="${n}"><h3>${n}</h3><p>${say}</p></li>`).join("")}</ul><div class="wrap"><p class="never">No banned foods. No calorie counting.</p></div></section>`
  +`<section class="sec v-what" aria-labelledby="whatTitle"><div class="wrap chatrow"><div><h2 id="whatTitle">Your coach lives in your WhatsApp.</h2><p class="lead">Personal coaching for people who want to lose the fat, get the shape, and keep both.</p><ol class="how">${how.map(([h,t])=>`<li><h3>${h}</h3><p>${t}</p></li>`).join("")}</ol><p class="never">Nothing to download. No groups. No banned foods.</p></div><figure class="phone"><div class="phone-in"><div class="phone-top"><i class="kl" aria-hidden="true">K<b>L</b></i><div><b>KamLife</b><span>online</span></div></div><div class="talk">${talk.join("")}</div></div><figcaption>An example of a normal day</figcaption></figure></div></section>`
- +`<section class="sec price v-price" aria-labelledby="priceTitle"><div class="wrap"><h2 id="priceTitle">What you get.</h2><ul class="v-gets">${gets.map(g=>`<li>${g}</li>`).join("")}</ul><p class="v-amount"><b>R${PRICE}</b> a month</p><ul class="terms">${LOCK?"<li><strong>Join by 31 December to keep R250 a month, locked for life.</strong> From January, new clients pay R350.</li>":""}<li>Or ${PRICE90} for your first 90 days.</li><li>Month to month. Cancel anytime.</li><li>Not for you? Full refund within 7 days.</li><li>Pay by EFT. Outside South Africa, pay by card.</li></ul>${startBtn("begin2","Start on WhatsApp","About a minute, then we talk")}</div></section>`
+ +`<section class="sec price v-price" aria-labelledby="priceTitle"><div class="wrap"><h2 id="priceTitle">What you get.</h2><ul class="v-gets">${gets.map(g=>`<li>${g}</li>`).join("")}</ul><p class="v-amount"><b>R${PRICE}</b> a month</p><ul class="terms">${LOCK?"<li><strong>Join by 31 December to keep R250 a month, locked for life.</strong> From January, new clients pay R350.</li>":""}<li>Or ${PRICE90} for your first 90 days.</li><li>Month to month. Cancel anytime.</li><li>Not for you? Full refund within 7 days.</li><li>Pay by EFT. Outside South Africa, pay by card.</li></ul>${startBtn("begin2","Start on WhatsApp","Four taps, then we talk")}</div></section>`
  +`<section class="sec white" aria-labelledby="fitTitle"><div class="wrap"><h2 id="fitTitle">Is this for you?</h2><div class="fit-cols"><div><h3>Yes, if</h3><ul>${fit.map(f=>`<li>${f[0]}</li>`).join("")}</ul></div><div class="no"><h3>Not yet, if</h3><ul>${fit.map(f=>`<li>${f[1]}</li>`).join("")}</ul></div></div></div></section>`
  +`<section class="sec white v-faq" aria-labelledby="faqTitle"><div class="wrap"><h2 id="faqTitle">Good to know.</h2><div class="faqs">${faqs.map(([q,ans])=>`<details><summary>${q}</summary><p>${ans}</p></details>`).join("")}</div></div></section>`
  +`<section class="turn" aria-labelledby="turnTitle"><div class="wrap"><h2 id="turnTitle">Your turn.</h2>${startBtn("begin3","Start on WhatsApp","Gym or home. Real South African food.")}<p class="later">Not ready yet? <a class="lx-channel-btn" href="${escapeHtml(WHATSAPP_CHANNEL_URL)}" rel="noopener noreferrer">Follow the KamLife Channel</a></p></div></section>`
@@ -150,31 +94,23 @@ function testimonialsHtml(quotes=CLIENT_QUOTES){
  const who=q=>typeof q.signedAs==="string"&&q.signedAs.trim()?escapeHtml(q.signedAs.trim().slice(0,40)):q.firstName&&firstName(q.firstName)?escapeHtml(firstName(q.firstName)):"KamLife client";
  return `<section id="testimonials" class="sec white" aria-labelledby="testimonialsTitle"><div class="wrap"><h2 id="testimonialsTitle">What they told me.</h2><ul class="v-wins">${approved.map(q=>`<li class="v-win"><h3>${escapeHtml(q.win.trim())}</h3>${typeof q.quote==="string"&&q.quote.trim()?`<blockquote>${escapeHtml(q.quote.trim())}</blockquote><p class="who">${who(q)}</p>`:`<p class="who">${who(q)}, ${escapeHtml(q.said||"on WhatsApp")}</p>`}</li>`).join("")}</ul></div></section>`;
 }
-function fallbackHtml(){return `<section class="fallback" id="fallback" hidden aria-label="If WhatsApp did not open"><h3>WhatsApp didn't open?</h3><p>Tap ••• at the top and choose “Open in browser”, then try again. Copy your message first if you're switching browsers.</p><button class="secondary" type="button" id="copyMessage">Copy my message</button><span class="phone">065 882 9664</span><p class="copy-status" id="copyStatus" role="status"></p><div id="manualCopy"></div></section>`;}
-function sessionHtml(a){
- let day;try{day=root().KAMLIFE_BUILD.build(buildCfg(a),new Date()).days;}catch{return "";}
- if(!day||!day.length)return "";
- const it=day[0].items,more=it.length-4;
- return `<section class="sess" aria-label="Your first session"><ol>${it.slice(0,4).map(m=>`<li><p><b>${escapeHtml(m.name)}</b>${m.sets} sets of 10–12</p><span>${escapeHtml(m.muscle)}</span></li>`).join("")}</ol><p class="sess-more">${more>0?`${more} more moves today, and `:""}${day.length-1} more ${day.length===2?"day":"days"}. You get the rest from me.</p>${["0","onoff"].includes(a.now)?`<p class="easy">Haven’t trained in a while? No stress. We start LIGHT, and any move that’s too hard gets an easier one 👌</p>`:""}</section>`;
-}
-function youHtml(a){return `<form class="ay" id="ay" novalidate><h2>Who am I talking to?</h2><label for="ayName">First name</label><input id="ayName" autocomplete="given-name" enterkeyhint="next" maxlength="40" value="${escapeHtml(a.name||"")}"><label for="ayPlace">Where you live</label><input id="ayPlace" autocomplete="address-level2" enterkeyhint="done" maxlength="40" placeholder="Soweto, Durban, Accra" value="${escapeHtml(a.place||"")}"><span class="ay-l" id="ageL">Age</span><div class="ay-chips" role="group" aria-labelledby="ageL">${AGES.map(([v,l])=>`<button type="button" class="ay-chip" data-age="${v}" aria-pressed="${a.age===v}">${l}</button>`).join("")}</div><p class="ay-err" id="ayErr" role="alert" hidden></p></form>`;}
+const WA_LINK=m=>`https://api.whatsapp.com/send?phone=${KOKETSO_WHATSAPP}&text=${encodeURIComponent(m)}`;
+function fallbackHtml(){return `<section class="fallback" id="fallback" aria-label="If WhatsApp did not open"><p>WhatsApp didn’t open? Message me on</p><span class="phone">065 882 9664</span><button class="secondary" type="button" id="copyMessage">Copy my message</button><p class="copy-status" id="copyStatus" role="status"></p><div id="manualCopy"></div></section>`;}
 function renderOutcome(result,a){
  let badge="",title="",body="",extra="";
  switch(result.outcome){
- case "FIT_OPEN":badge="Let's talk";title=a.commit==="trainonly"?"Let’s talk about it first.":a.med==="none"?"Your first session is ready.":"Let’s talk about your health first.";body=a.commit==="trainonly"?"KamLife is coaching, so your food and check-ins come with the programme. If you’re open to that, send me this and we talk.":a.med==="none"?"Built from what you just told me. I check it myself before you train.":"Send me this and tell me more about it on WhatsApp. I only build your training once we’ve gone through it.";extra=`${["managed","glp","injury"].includes(a.med)?'<p class="sub">We’ll discuss the health or injury point you mentioned before agreeing to start. Coaching may need guidance from your clinician; this page hasn’t cleared you to change your training or eating.</p>':""}`;break;
+ case "FIT_OPEN":title=a.med==="none"?"Perfect. Now talk to me.":"Let’s talk about your health first.";body=a.med==="none"?"Tap the button. WhatsApp opens with your message already written. You just press send.":"Tap the button and tell me more on WhatsApp. I only build your training once we’ve gone through it.";extra=`${["managed","glp","injury"].includes(a.med)?'<p class="sub">Coaching may need guidance from your clinician. This page hasn’t cleared you to change your training or eating.</p>':""}`;break;
  case "FIT_FULL":badge="You're ready";title="This intake is full.";body="I only take a small group each intake so every person actually gets coached, not ignored. Join the priority list and you’re first in line when the next intake opens.";extra=`<div class="card"><h3>While you wait</h3><p><strong>Send a photo of every meal to yourself for a week.</strong> Just look at them on Sunday. Most people see the problem straight away, and you'll start your intake already ahead.</p></div>${channelFollowHtml()}`;break;
- case "STARTER":badge="Your free first step";title="Here’s your free first step.";body=a.train==="onoff"?"Personal coaching works best once training is a habit. Two weeks of this builds it. Free, no payment. Most people come back ready.":"Personal coaching works best once you’re training. Start here: two weeks, free, no payment. Most people come back ready.";extra=`${["managed","injury"].includes(a.med)?'<p class="notice">Before trying this starter, check with your treating professional about the health or injury point you selected. Follow their advice on training and food.</p>':""}<div class="card"><h3>Your 14-day starter</h3><ol class="plan-list"><li><strong>Train 3 times a week.</strong><br>Leave a rest day between. Use a short, comfortable home or gym session with movements you know. The aim is showing up, not exhausting yourself.</li><li><strong>Walk a little more every day.</strong><br>Start from what you do now and build gradually. Comfortable walking counts.</li><li><strong>Use the plate rule.</strong><br>Roughly half vegetables, a quarter protein and a quarter starch. Spinach, eggs and pap all fit. A flexible guide, without calorie counting.</li></ol></div>${channelFollowHtml()}<div class="callout"><small>Your first goal</small><p><strong>Do 6 sessions in 14 days, then come back to this link.</strong> Answer for your current routine. No proof photos or backfilling needed.</p></div><p class="sub">If you have an injury or a health condition, check with your treating professional before using or changing this routine. Stop if exercise causes pain or concerning symptoms. Existing medical or nutrition advice comes first.</p><div class="plan-actions"><a id="savePlan" class="whatsapp" href="https://wa.me/?text=${encodeURIComponent(starterMessage())}" rel="noopener noreferrer">Save this plan to my WhatsApp <span class="arrow" aria-hidden="true">↗</span></a><p class="caption">In WhatsApp, choose your own “Message yourself” chat. This link has no phone number and opens no chat with the coach. You choose where to send the plan.</p><button id="copyPlan" class="secondary" type="button">Copy the plan instead</button><p id="planCopyStatus" class="copy-status" role="status"></p><details class="plan-preview"><summary>View the text to save or copy</summary><pre>${escapeHtml(starterMessage())}</pre></details></div><p class="caption">Completing the starter doesn’t reserve a coaching spot. Health, readiness and availability still apply.</p>${result.door?`<section class="door2" aria-labelledby="door2Title"><h3 id="door2Title">Ready to commit now?</h3><p>If you’ll train on the days we agree and send honest updates, you don’t have to wait. Message me and we’ll talk it through. I reply personally between ${escapeHtml(REPLY_HOURS)}.</p><a id="whatsappLink" class="door2-btn" href="https://api.whatsapp.com/send?phone=${KOKETSO_WHATSAPP}&amp;text=${encodeURIComponent(messageFor(a,result))}" rel="noopener noreferrer">Message the coach on WhatsApp <span aria-hidden="true">↗</span></a>${fallbackHtml()}</section>`:""}`;break;
  case "MEDICAL":badge="Your health first";title="Thank you for telling me.";body="What you’ve shared needs guidance from your doctor or treating professional before this general fitness coaching. This is about finding the right support for you, not judging your commitment.";extra="<p>Once your doctor gives you guidance about training and changing your eating, come back and we can discuss whether this coaching is appropriate for you.</p>";break;
  case "GUARDIAN":badge="A parent or guardian first";title="Let’s involve your parent or guardian.";body="This quick intake is for adults. Coaching for someone under 18 needs a separate conversation with a parent or guardian involved.";extra="<p>Please ask your parent or guardian to help you find suitable support. This page won’t sign you up or ask for payment.</p>";break;
- case "NOT_READY":badge=a.commit==="trainonly"?"A different kind of help":"Whenever you're ready";title="Thanks for being straight with me.";body=a.commit==="trainonly"?"This offer includes food guidance and regular check-ins alongside training. If you only want a workout plan, I don't want you paying for coaching you don't want.":"You don't have to force it today. This coaching works through honest updates and trying realistic changes together. Come back when you feel ready for that.";extra=`<div class="card"><h3>A useful next step</h3><p>Think about one part of your routine you'd like help with. You don't need to have the answer before asking for help.</p></div>${channelFollowHtml()}`;break;
  default:return "";
  }
- let html=`<span class="badge">${badge}</span><h1>${title}</h1><p>${body}</p>${extra}`;
- if(["FIT_OPEN","FIT_FULL"].includes(result.outcome)&&["managed","glp"].includes(a.med))html+=`<p class="med-note"><strong>Keep your doctor in the loop.</strong> I coach your training, food habits, water, sleep and steps. Your doctor stays in charge of your condition and any medication, and I never change either.</p>`;
- if(["FIT_OPEN","FIT_FULL"].includes(result.outcome)){const msg=messageFor(a,result);html+=(a.med==="none"&&a.commit!=="trainonly"?sessionHtml(a):"")+youHtml(a)+`<p class="pv">What you’ll send me</p><div class="bubble-you" id="msgView">${escapeHtml(msg).replace(/\n/g,"<br>")}</div>`+`<a id="whatsappLink" class="whatsapp" href="https://api.whatsapp.com/send?phone=${KOKETSO_WHATSAPP}&amp;text=${encodeURIComponent(msg)}" rel="noopener noreferrer"><span>${result.outcome==="FIT_OPEN"?"Send to the coach on WhatsApp":"Join the priority list on WhatsApp"}<small>${result.outcome==="FIT_OPEN"?"I reply myself, 6am to 8pm":"You’re first in line when it opens"}</small></span>${WA_ICON}</a><p class="caption">It opens in WhatsApp already written. You tap send.</p>${fallbackHtml()}`;}
+ let html=`${badge?`<span class="badge">${badge}</span>`:""}<h1>${title}</h1><p>${body}</p>${extra}`;
+ const note=["managed","glp"].includes(a.med)?`<p class="med-note"><strong>Keep your doctor in the loop.</strong> I coach your training, food habits, water, sleep and steps. Your doctor stays in charge of your condition and any medication, and I never change either.</p>`:"";
+ if(["FIT_OPEN","FIT_FULL"].includes(result.outcome)){const msg=messageFor(a,result),open=result.outcome==="FIT_OPEN";html=`${badge?`<span class="badge">${badge}</span>`:""}<h1>${title}</h1><p>${body}</p><a id="whatsappLink" class="whatsapp" href="${escapeHtml(WA_LINK(msg))}" rel="noopener noreferrer"><span>${open?"Message me on WhatsApp":"Join the priority list on WhatsApp"}<small>${open?"I reply myself, 6am to 8pm":"You’re first in line when it opens"}</small></span>${WA_ICON}</a>${open?`<p class="deal-p"><b>R${PRICE}</b> a month, or ${PRICE90} for 90 days.${LOCK?" Join by 31 December and R250 is locked for life.":""}</p>`:""}<p class="pv">What you’ll send me</p><div class="bubble-you" id="msgView">${escapeHtml(msg).replace(/\n/g,"<br>")}</div>${fallbackHtml()}${extra}${note}`;}
  return html+'<button class="restart" type="button" id="restart">Start again</button>';
 }
-const COUNTED_OUTCOMES=["FIT_OPEN","FIT_FULL","NOT_READY"];
+const COUNTED_OUTCOMES=["FIT_OPEN","FIT_FULL"];
 let landingCounted=false;
 const HERO = [["r1.webp",900],["r5.webp",1040]];
 const RESULTS = ["r7.webp","r4.jpg","r6.webp","r8.webp","r2.webp","r3.webp"].map(f=>({img:"/start/results/"+f,stack:f==="r7.webp"}));
@@ -186,48 +122,25 @@ function setupLanding(root){
  if(!quiet){const ph=$(".phone");ph.classList.add("play");const to=new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting))return;to.disconnect();[...ph.querySelectorAll(".talk>*")].forEach((l,i)=>setTimeout(()=>l.classList.add("in"),250+i*850));},{threshold:.35});to.observe(ph);}
  const near=new Set([hero]),so=new IntersectionObserver(es=>{for(const e of es)near[e.isIntersecting?"add":"delete"](e.target);sticky.hidden=near.size>0;});[hero,$(".v-price"),$(".turn")].forEach(x=>so.observe(x));
 }
-function count(step,outcome=""){try{if(step==="landing"){if(landingCounted)return;landingCounted=true;}if(navigator.doNotTrack==="1"||navigator.globalPrivacyControl===true)return;const safe=COUNTED_OUTCOMES.includes(outcome)?outcome:outcome?"OTHER":"";navigator.sendBeacon?.("/api/funnel",JSON.stringify({step,outcome:safe,src:SRC}));}catch{}}
-let answers={},screen="landing",trail=[],advanceTimer=null,fallbackTimer=null;
+function count(step,outcome=""){try{if(step==="landing"){if(landingCounted)return;landingCounted=true;}if(navigator.doNotTrack==="1"||navigator.globalPrivacyControl===true)return;const safe=COUNTED_OUTCOMES.includes(outcome)?outcome:outcome?"OTHER":"";navigator.sendBeacon&&navigator.sendBeacon("/api/funnel",JSON.stringify({step,outcome:safe,src:SRC}));}catch{}}
+let answers={},screen="landing",trail=[],advanceTimer=null;
 const panel=document.getElementById("screen"),back=document.getElementById("back");
-function setSex(x){answers.sex=x;if(x==="f"&&answers.focus)answers.focus=answers.focus.filter(z=>z!=="chest");}
 function visit(next){trail.push(screen);screen=next;try{history.pushState({kl:trail.length},"");}catch(e){}draw();}
-function stepBack(){clearTimeout(advanceTimer);clearTimeout(fallbackTimer);screen=trail.pop()||"landing";draw();}
+function stepBack(){clearTimeout(advanceTimer);screen=trail.pop()||"landing";draw();}
 window.addEventListener("popstate",()=>{if(screen!=="landing")stepBack();});
-function draw(){clearTimeout(advanceTimer);clearTimeout(fallbackTimer);document.body.dataset.screen=screen;document.querySelector(".footer").hidden=STEPS.some(q=>q.key===screen);panel.className="screen"+(screen==="landing"?" landing":"");back.hidden=screen==="landing";document.getElementById("progress").hidden=screen==="landing";const qi=STEPS.findIndex(q=>q.key===screen);const countNow=screen==="landing"?0:screen==="outcome"?STEPS.length:qi+.5;document.getElementById("progress").setAttribute("aria-valuenow",String(Math.floor(countNow)));document.getElementById("progressFill").style.width=`${countNow/STEPS.length*100}%`;document.getElementById("stepLabel").textContent=qi<0?"":`${qi+1} of ${STEPS.length}`;
- if(screen==="landing"){panel.innerHTML=`<section class="hero v-hero"><div class="stage two">${HERO.map(([f,w],k)=>`<figure style="--r:${w/1600}"><img src="/start/results/${f}" width="${w}" height="1600" ${k?"":'fetchpriority="high" '}decoding="async" alt="KamLife client, before and after"><figcaption><span>Before</span><span>After</span></figcaption></figure>`).join("")}</div><div class="hero-top"><a class="wordmark" href="/" aria-label="KamLife home">Kam<span>Life</span></a></div><div class="hero-foot"><h1><span>Lose the fat.</span> <span>Keep the shape.</span></h1><p>I’m Koketso. I coach you personally on WhatsApp: your training, and the South African food you already eat. Best if you already train, or you’re ready to start.</p><div class="hero-go"><p class="go-l">${WA_ICON}<span><b>Start on WhatsApp</b>Who am I coaching?</span></p>${whoBtns()}</div></div></section>`+landingSectionsHtml();for(const id of ["begin2","begin3","begin4"]){const b=document.getElementById(id);if(b)b.onclick=()=>visit("who");}panel.querySelectorAll("[data-sex]").forEach(b=>b.onclick=()=>{setSex(b.dataset.sex);count("q1");visit("goal");});loadBuilder();const lc=panel.querySelector(".lx-channel-btn");if(lc)lc.onclick=()=>count("channel");count("landing");setupLanding(panel);}
- else if(qi>=0){drawStep(STEPS[qi],qi);if(qi<7)count(`q${qi+1}`);else if(qi===8)count("name");}
-else if(screen==="outcome"){const result=routeAnswers(answers,spotsOpen);if(result.outcome==="INCOMPLETE"){screen="who";draw();return;}panel.innerHTML=renderOutcome(result,answers);wireYou(result);document.getElementById("restart").onclick=()=>{answers={};trail=[];screen="landing";draw();};const copyPlan=document.getElementById("copyPlan");if(copyPlan){copyPlan.onclick=async()=>{try{if(!navigator.clipboard?.writeText)throw new Error("Clipboard unavailable");await navigator.clipboard.writeText(starterMessage());document.getElementById("planCopyStatus").textContent="Copied. Paste it into your own WhatsApp chat.";}catch{document.getElementById("planCopyStatus").textContent="Open the text below. Press and hold to select it, then copy.";panel.querySelector(".plan-preview").open=true;}};}const follow=document.getElementById("followChannel");if(follow)follow.addEventListener("click",()=>count("channel",result.outcome));const link=document.getElementById("whatsappLink");if(link){link.addEventListener("click",e=>{if(!youReady()){e.preventDefault();return;}count("contact",result.outcome);clearTimeout(fallbackTimer);fallbackTimer=setTimeout(()=>{if(screen==="outcome"){const f=document.getElementById("fallback");if(f)f.hidden=false;}},1500);});document.getElementById("copyMessage").onclick=async()=>{try{if(!navigator.clipboard?.writeText)throw new Error("Clipboard unavailable");await navigator.clipboard.writeText(messageFor(answers,result));document.getElementById("copyStatus").textContent="Copied. Paste it into your WhatsApp chat.";}catch{document.getElementById("copyStatus").textContent="Press and hold the message below, then copy it.";const box=document.createElement("textarea");box.className="message-copy";box.readOnly=true;box.setAttribute("aria-label","Your message to copy");box.value=messageFor(answers,result);document.getElementById("manualCopy").replaceChildren(box);box.focus();box.select();}};}count("outcome",result.outcome);}
+function draw(){clearTimeout(advanceTimer);document.body.dataset.screen=screen;document.querySelector(".footer").hidden=STEPS.some(q=>q.key===screen);panel.className="screen"+(screen==="landing"?" landing":"");back.hidden=screen==="landing";document.getElementById("progress").hidden=screen==="landing";const qi=STEPS.findIndex(q=>q.key===screen);const countNow=screen==="landing"?0:screen==="outcome"?STEPS.length:qi+.5;document.getElementById("progress").setAttribute("aria-valuenow",String(Math.floor(countNow)));document.getElementById("progressFill").style.width=`${countNow/STEPS.length*100}%`;document.getElementById("stepLabel").textContent=qi<0?"":`${qi+1} of ${STEPS.length}`;
+ if(screen==="landing"){panel.innerHTML=`<section class="hero v-hero"><div class="stage two">${HERO.map(([f,w],k)=>`<figure style="--r:${w/1600}"><img src="/start/results/${f}" width="${w}" height="1600" ${k?"":'fetchpriority="high" '}decoding="async" alt="KamLife client, before and after"><figcaption><span>Before</span><span>After</span></figcaption></figure>`).join("")}</div><div class="hero-top"><a class="wordmark" href="/" aria-label="KamLife home">Kam<span>Life</span></a></div><div class="hero-foot"><h1><span>Lose the fat.</span> <span>Keep the shape.</span></h1><p>I’m Koketso. I coach you personally on WhatsApp: your training, and the South African food you already eat. Best if you already train, or you’re ready to start.</p><div class="hero-go"><p class="go-l">${WA_ICON}<span><b>Start on WhatsApp</b>Who am I coaching?</span></p>${whoBtns()}</div></div></section>`+landingSectionsHtml();for(const id of ["begin2","begin3","begin4"]){const b=document.getElementById(id);if(b)b.onclick=()=>visit("who");}panel.querySelectorAll("[data-sex]").forEach(b=>b.onclick=()=>{answers.sex=b.dataset.sex;count("q1");visit("goal");});const lc=panel.querySelector(".lx-channel-btn");if(lc)lc.onclick=()=>count("channel");count("landing");setupLanding(panel);}
+ else if(qi>=0){drawStep(STEPS[qi],qi);count(`q${qi+1}`);}
+else if(screen==="outcome"){const result=routeAnswers(answers,spotsOpen);if(result.outcome==="INCOMPLETE"){screen="who";draw();return;}panel.innerHTML=renderOutcome(result,answers);document.getElementById("restart").onclick=()=>{answers={};trail=[];screen="landing";draw();};const follow=document.getElementById("followChannel");if(follow)follow.addEventListener("click",()=>count("channel",result.outcome));const link=document.getElementById("whatsappLink");if(link){link.addEventListener("click",()=>count("contact",result.outcome));document.getElementById("copyMessage").onclick=async()=>{try{if(!(navigator.clipboard&&navigator.clipboard.writeText))throw new Error("Clipboard unavailable");await navigator.clipboard.writeText(messageFor(answers,result));document.getElementById("copyStatus").textContent="Copied. Paste it into your WhatsApp chat.";}catch{document.getElementById("copyStatus").textContent="Press and hold the message below, then copy it.";const box=document.createElement("textarea");box.className="message-copy";box.readOnly=true;box.setAttribute("aria-label","Your message to copy");box.value=messageFor(answers,result);document.getElementById("manualCopy").replaceChildren(box);box.focus();box.select();}};}count("outcome",result.outcome);}
  panel.focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"});}
-function loadBuilder(){if(root().KAMLIFE_BUILD||document.getElementById("kb"))return;const t=document.createElement("script");t.id="kb";t.src="/plan/build.js?v=852";document.head.appendChild(t);}
 function next(qi){clearTimeout(advanceTimer);advanceTimer=setTimeout(()=>{const early=screen==="med"&&["refer","unsure","minor"].includes(answers.med);visit(early||qi===STEPS.length-1?"outcome":STEPS[qi+1].key);},280);}
 function drawStep(q,qi){
- loadBuilder();
- const say=SAYS[q.key]&&SAYS[q.key](answers),pressed=(k,v)=>Array.isArray(answers[k])?answers[k].includes(v):answers[k]===v;
- const row=([k,label])=>`<h2 class="row-l" id="l-${k}">${label}</h2><div class="opts" role="group" aria-labelledby="l-${k}">${Q[k].map(([v,l])=>`<button type="button" class="opt" data-k="${k}" data-v="${v}" aria-pressed="${pressed(k,v)}">${l}</button>`).join("")}</div>`;
- let body="";
- if(q.key==="who")body=whoBtns();
- else if(q.key==="focus"){const z=Q.focus.filter(o=>o[0]!=="chest"||answers.sex==="m");body=`<div class="opts zones">${z.map(([v,l])=>`<button type="button" class="opt" data-zone="${v}" aria-pressed="${pressed("focus",v)}">${l}</button>`).join("")}<button type="button" class="opt" data-zone="all" aria-pressed="${pressed("focus","all")}">All of it</button></div>`;}
- else if(q.key==="kit")body=`<div class="options">${Q.kit.map(([v,l])=>`<button class="answer${answers.kit===v?" chosen":""}" type="button" data-kit="${v}" aria-pressed="${answers.kit===v}">${l}</button>`).join("")}</div>`;
- else if(q.list)body=`<div class="options">${Q[q.list].map(([v,l])=>`<button class="answer${pressed(q.key,v)?" chosen":""}" type="button" data-answer="${v}" aria-pressed="${pressed(q.key,v)}">${escapeHtml(l)}</button>`).join("")}</div>`;
- else if(q.rows)body=(q.key==="deal"?`<p class="deal">You send me your meals, steps and sessions on WhatsApp, the good and the bad. I reply myself and adjust as we go. No calorie counting.</p><p class="deal-p"><b>R${PRICE}</b> a month, or ${PRICE90} for 90 days.${LOCK?" Join by 31 December and R250 is locked for life.":""}</p>`:"")+q.rows.map(row).join("");
- const multi=q.key==="focus"||q.max;
- panel.innerHTML=`${say?`<p class="say"><i class="kl" aria-hidden="true">K<b>L</b></i><span>${escapeHtml(say)}</span></p>`:""}<h1>${escapeHtml(q.title)}</h1>${q.sub?`<p class="sub">${escapeHtml(q.sub)}</p>`:""}${body}${multi?`<div class="next-bar"><button type="button" class="next-b" id="nextB">Next</button></div>`:""}`;
- const $$=x=>[...panel.querySelectorAll(x)],press=(b,on)=>{b.setAttribute("aria-pressed",String(on));if(b.classList.contains("answer"))b.classList.toggle("chosen",on);};
- $$("[data-sex]").forEach(b=>b.onclick=()=>{setSex(b.dataset.sex);next(qi);b.classList.add("hit");});
- $$("[data-kit]").forEach(b=>b.onclick=()=>{answers.kit=b.dataset.kit;$$("[data-kit]").forEach(x=>press(x,x===b));next(qi);});
- $$(".opt[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k;answers[k]=b.dataset.v;$$(`.opt[data-k="${k}"]`).forEach(x=>press(x,x===b));if(q.rows.every(r=>answers[r[0]]))next(qi);});
- const nb=document.getElementById("nextB");
- const many=(key,sel,attr)=>{const show=()=>{const v=answers[key]||[];$$(sel).forEach(x=>press(x,v.includes(x.dataset[attr])));nb.disabled=!v.length;};
-  $$(sel).forEach(b=>b.onclick=()=>{const x=b.dataset[attr];let v=(answers[key]||[]).filter(y=>!["all","unsure"].includes(y));if((answers[key]||[]).includes(x))v=v.filter(y=>y!==x);else if(["all","unsure"].includes(x))v=[x];else v=[...v,x].slice(-2);answers[key]=v;show();});show();nb.onclick=()=>next(qi);};
- if(q.key==="focus"){many("focus","[data-zone]","zone");}
- else if(q.max)many(q.key,"[data-answer]","answer");
- else $$("[data-answer]").forEach(b=>b.onclick=()=>{answers[q.key]=b.dataset.answer;$$("[data-answer]").forEach(x=>press(x,x===b));next(qi);});
-}
-function youReady(){const er=document.getElementById("ayErr");if(!er)return true;const n=document.getElementById("ayName"),miss=!firstName(answers.name||"")?"Add your first name so I know who’s talking.":!answers.age?"Tap your age and you’re done.":"";er.hidden=!miss;er.textContent=miss;if(miss){(!firstName(answers.name||"")?n:document.querySelector("[data-age]")).focus();document.getElementById("ay").scrollIntoView({block:"center"});}return !miss;}
-function wireYou(result){const f=document.getElementById("ay");if(!f)return;
- const sync=()=>{answers.name=document.getElementById("ayName").value.trim();answers.place=document.getElementById("ayPlace").value.trim();const m=messageFor(answers,result);document.getElementById("msgView").innerHTML=escapeHtml(m).replace(/\n/g,"<br>");document.getElementById("whatsappLink").href=`https://api.whatsapp.com/send?phone=${KOKETSO_WHATSAPP}&text=${encodeURIComponent(m)}`;if(firstName(answers.name)&&answers.age)document.getElementById("ayErr").hidden=true;};
- f.onsubmit=e=>{e.preventDefault();document.activeElement.blur();};f.querySelectorAll("input").forEach(i=>i.oninput=sync);
- f.querySelectorAll("[data-age]").forEach(b=>b.onclick=()=>{answers.age=b.dataset.age;f.querySelectorAll("[data-age]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));sync();});
+ const say=SAYS[q.key]&&SAYS[q.key](answers);
+ const body=q.key==="who"?whoBtns():`<div class="options">${Q[q.list].map(([v,l])=>`<button class="answer${answers[q.key]===v?" chosen":""}" type="button" data-answer="${v}" aria-pressed="${answers[q.key]===v}">${escapeHtml(l)}</button>`).join("")}</div>`;
+ panel.innerHTML=`${say?`<p class="say"><i class="kl" aria-hidden="true">K<b>L</b></i><span>${escapeHtml(say)}</span></p>`:""}<h1>${escapeHtml(q.title)}</h1>${q.sub?`<p class="sub">${escapeHtml(q.sub)}</p>`:""}${body}`;
+ const all=x=>[...panel.querySelectorAll(x)];
+ all("[data-sex]").forEach(b=>b.onclick=()=>{answers.sex=b.dataset.sex;next(qi);b.classList.add("hit");});
+ all("[data-answer]").forEach(b=>b.onclick=()=>{answers[q.key]=b.dataset.answer;all("[data-answer]").forEach(x=>{x.setAttribute("aria-pressed",String(x===b));x.classList.toggle("chosen",x===b);});next(qi);});
 }
 back.onclick=()=>{if(history.state&&history.state.kl){history.back();}else stepBack();};
 draw();
