@@ -27,9 +27,8 @@ check("an oversized body is dropped", parseFunnelEvent(JSON.stringify({ step: "l
 const { existsSync, readFileSync, readdirSync } = await import("node:fs");
 const startJs = readFileSync("client/public/start/app.js", "utf8");
 const payHtml = readFileSync("client/public/pay/index.html", "utf8");
-// 16 Dec rebuild: the results row holds exactly three, so a wide screen never shows an empty hole.
-check("the results row holds a multiple of three, so it never leaves an empty hole on wide screens", (() => { const line = startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))); return line.length > 0 && (line.split("{img:").length - 1 + line.split("{video:").length - 1) % 3 === 0; })());
-check("the client results are one swipe row, not nine full screens (23 Dec: they took half the page)", /\.v-results\{display:flex;[^}]*overflow-x:auto/.test(readFileSync("client/public/start/index.html", "utf8")));
+// 29 Dec (founder): "their bodies are cut out". Two complete before-and-afters at the top, six more in one wall, nobody hidden behind a swipe.
+check("the start page opens on two whole clients and shows six more at once below, none cut in half", (() => { const names = (a: string) => [...startJs.slice(startJs.indexOf(a), startJs.indexOf("\n", startJs.indexOf(a))).matchAll(/[[,]"(r\d\.\w+)"/g)].map(m => m[1]); const top = names("const HERO = "), more = names("const RESULTS = "); return top.length === 2 && more.length === 6 && new Set([...top, ...more]).size === 8 && [...top, ...more].every(n => existsSync("client/public/start/results/" + n)) && !/class="door"|object-fit:cover[^}]*object-position:50% 9%/.test(startJs + readFileSync("client/public/start/index.html", "utf8")); })());
 check("the start page no longer says billing is on the 1st", !startJs.includes("before the 1st"));
 // 27 Dec (founder): 330 of 396 visitors left before the first tap, so the first question now sits on the first screen, on real clients and not mannequins.
 {
@@ -118,7 +117,6 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("the camera counts the reps and says when they come back too fast", slow.n === 8 && slow.clean === 8 && fast.n === 8 && fast.w === "back");
   }
   check("a client's programme link shows no shop specials (18 Dec: generic deals don't fit every client's food)", !readFileSync("client/public/plan/today.js", "utf8").includes("best buys") && !readFileSync("client/public/plan/index.html", "utf8").includes("specials.js"));
-  check("the start page opens on several clients, not one person, and shows all nine results", startJs.includes('const HERO_RESULT="/start/results/hero-clients.webp"') && startJs.slice(startJs.indexOf("const RESULTS = ["), startJs.indexOf("];", startJs.indexOf("const RESULTS = ["))).split("/start/results/r").length - 1 >= 9);
   check("the Instagram bio link www.kamlife.co.za/start/%23ig opens the start page tagged ig", to === "/start/#ig");
 }
 
