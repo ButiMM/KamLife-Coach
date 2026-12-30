@@ -122,6 +122,7 @@
     const l = [slot, ...(NEAR[slot] || [])].flatMap(s => choices(s, c)), out = [], first = c.gym && BEST[slot]; if (first) l.sort((a, b) => (first.indexOf(a.v) + 99) % 99 - (first.indexOf(b.v) + 99) % 99);
     const add = v => { if (shown(v, c) !== man && !(day || []).includes(shown(v, c)) && !out.some(o => o.v === v.v)) out.push(v); }; l.forEach(add);
     if (out.length < 3) (WEAK[slot] || []).flatMap(s => choices(s, c)).forEach(v => { if (out.length < 4) add(v); });
+    if (!c.gym && out.length < 4) V.filter((v, i) => v.s === slot && v.e.includes("n") && !BAG.test(v.v) && !(c.no || []).includes(i)).forEach(v => { if (out.length < 5) add(v); });
     return out.slice(0, MAX).map(a => ({ id: V.indexOf(a), man: shown(a, c), ...say(a, c), feel: S[a.s].feel, no: NO[a.s], muscle: S[a.s].m }));
   }
   const settle = (l, c) => l.map(i => ({ ...i, alts: other(i.slot, c, i.man, l.map(x => x.man)) }));
