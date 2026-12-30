@@ -10,7 +10,7 @@ import express, { type Express, type Request, type Response } from "express";
 import { db } from "../db";
 import { users } from "../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, askGate, askSystem, cleanKeep, chatText, cleanCfg, cleanRead, isMadeLink, linkKey, newLinkCode, okCoachToken, okLinkKey, readPrompt, type ChatLine, type LogRow, type AskTurn } from "../workout-viewer";
+import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, askGate, askSystem, cleanKeep, chatText, cleanCfg, cleanAbout, cleanRead, isMadeLink, linkKey, newLinkCode, okCoachToken, okLinkKey, readPrompt, type ChatLine, type LogRow, type AskTurn } from "../workout-viewer";
 import { COACH_K_SYSTEM } from "../coach-prompt";
 import { isCrisisMessage, crisisReply } from "../crisis-reply";
 import { detectEscalation } from "../safety-detection";
@@ -210,10 +210,10 @@ export function registerLinkKeepRoutes(app: Express): void {
   const rows = (r: any): any[] => r.rows ?? r;
   app.get("/api/my/:code/keep", run(async (req, res) => {
     const code = mine(req, res); if (!code) return;
-    const x = rows(await db.execute(sql`UPDATE link_keep SET opened_at = COALESCE(opened_at, NOW()) WHERE code = ${code} RETURNING data, cfg, state, agreed_at, updated_at`))[0];
+    const x = rows(await db.execute(sql`UPDATE link_keep SET opened_at = COALESCE(opened_at, NOW()) WHERE code = ${code} RETURNING data, cfg, state, about, agreed_at, updated_at`))[0];
     if (!x) return res.json({ kept: false });
     if (x.state === "off") return res.json({ kept: false, state: "off" });
-    res.json({ kept: !!x.agreed_at, state: x.state, cfg: x.cfg, ...(x.agreed_at ? { data: x.data, at: x.updated_at } : {}) });
+    res.json({ kept: !!x.agreed_at, state: x.state, cfg: x.cfg, about: x.about, ...(x.agreed_at ? { data: x.data, at: x.updated_at } : {}) });
   }));
 
   app.post("/api/my/:code/keep", run(async (req, res) => {
@@ -244,22 +244,22 @@ export function registerLinkKeepRoutes(app: Express): void {
 
   app.get("/api/coach-keep", run(async (req, res) => {
     if (!coach(req, res)) return;
-    const l = rows(await db.execute(sql`SELECT code, report, name, cfg, state, made_at, opened_at, agreed_at, updated_at, data->'x'->'log' AS log, data->'x'->'kg' AS kg FROM link_keep ORDER BY updated_at`));
-    res.json({ clients: l.map((x) => ({ code: x.code, r: x.report, at: x.updated_at, ...(x.cfg ? { key: linkKey(x.code), name: x.name, cfg: x.cfg, state: x.state, made: x.made_at, opened: x.opened_at, agreed: x.agreed_at, log: x.log, kg: x.kg } : {}) })) });
+    const l = rows(await db.execute(sql`SELECT code, report, name, cfg, state, about, made_at, opened_at, agreed_at, updated_at, data->'x'->'log' AS log, data->'x'->'kg' AS kg FROM link_keep ORDER BY updated_at`));
+    res.json({ clients: l.map((x) => ({ code: x.code, r: x.report, at: x.updated_at, ...(x.cfg ? { key: linkKey(x.code), name: x.name, cfg: x.cfg, state: x.state, about: x.about, made: x.made_at, opened: x.opened_at, agreed: x.agreed_at, log: x.log, kg: x.kg } : {}) })) });
   }));
 
   // Make a link ("new"), or change, pause or remove one.
   app.post("/api/coach-keep/:code", run(async (req, res) => {
     if (!coach(req, res)) return;
-    const made = req.params.code === "new", code = made ? newLinkCode() : String(req.params.code), b = req.body ?? {}, cfg = cleanCfg(b.cfg);
+    const made = req.params.code === "new", code = made ? newLinkCode() : String(req.params.code), b = req.body ?? {}, cfg = cleanCfg(b.cfg), about = JSON.stringify(cleanAbout(b.about) ?? {});
     if (made) {
       if (!cfg) return res.status(400).json({ error: "body" });
-      await db.execute(sql`INSERT INTO link_keep (code, name, cfg) VALUES (${code}, ${cfg.name}, ${cfg.cfg})`);
+      await db.execute(sql`INSERT INTO link_keep (code, name, cfg, about) VALUES (${code}, ${cfg.name}, ${cfg.cfg}, ${about}::jsonb)`);
       return res.json({ code, key: linkKey(code) });
     }
     if (!isMadeLink(code)) return res.status(400).json({ error: "body" });
     const r = b.remove === true ? await db.execute(sql`DELETE FROM link_keep WHERE code = ${code} RETURNING code`)
-      : cfg ? await db.execute(sql`UPDATE link_keep SET cfg = ${cfg.cfg}, name = ${cfg.name} WHERE code = ${code} RETURNING code`)
+      : cfg ? await db.execute(sql`UPDATE link_keep SET cfg = ${cfg.cfg}, name = ${cfg.name}, about = CASE WHEN ${!!b.about} THEN ${about}::jsonb ELSE about END WHERE code = ${code} RETURNING code`)
       : b.state === "on" || b.state === "off" ? await db.execute(sql`UPDATE link_keep SET state = ${b.state} WHERE code = ${code} RETURNING code`) : null;
     if (!r) return res.status(400).json({ error: "body" });
     if (!rows(r).length) return res.status(404).json({ error: "gone" });

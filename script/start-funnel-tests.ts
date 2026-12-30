@@ -143,6 +143,10 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     // 29 Dec: a client with a bad knee had lunges swapped out, and "No gym today" still gave her lunges.
     const w: any = {}; new Function("window", "globalThis", readFileSync("client/public/plan/build.js", "utf8"))(w, w); const B = w.KAMLIFE_BUILD, no = ["Reverse lunge", "Chair split squat"].map(n => B.library.findIndex((v: any) => v.n === n)), c = B.decode(B.encode({ sex: "f", days: 3, eq: "g", keep: true, no }));
     check("a move Kam takes out stays out of the home day too", !B.build({ sex: "f", days: 3, eq: "n", keep: true, no: c.no }, new Date(2027, 0, 4)).days.some((d: any) => d.items.some((i: any) => /Reverse lunge|Chair split/.test(i.name))) && readFileSync("client/public/plan/t/t.js", "utf8").includes("no: c.no || []"));
+    // 30 Dec (founder): a link only held days, focus and injuries, so "abs" and a fifth day he asked for were lost. A programme written move by move must come out exactly as written.
+    const at = (k: string) => B.library.findIndex((v: any) => v.v === k), l = [["Upper body", "chestpress rowwide"], ["Hamstrings, glutes and abs", "legcurl kickback legraise"], ["Upper body", "pulldown lateralcable"], ["Lower body", "hipthrust crunch"], ["Chest, back and shoulders", "chestpress rearfly"]].map(([t, x]) => ({ t, x: x.split(" ").map((k, i) => (i ? [at(k), 4] : [at(k), 3, "6–10"])) }));
+    const q = B.exact({ sex: "f", days: 4, gym: true, kit: B.GYM, no: [] }, l), h = B.exact({ sex: "f", days: 4, gym: true, kit: B.GYM, no: [] }, l, true);
+    check("a programme written for one client keeps every day, move, set and rep she was given, abs and a fifth day too", JSON.stringify(B.written(q)) === JSON.stringify(l) && h.days.length === 5 && h.days.every((d: any) => d.items.length));
     const { execFileSync } = await import("node:child_process"); let stamped = true; try { execFileSync("node", ["client/plan3d/stamp.cjs", "--check"]); } catch { stamped = false; }
     check("every file of the link carries its own version, so nobody trains on an old one (run node client/plan3d/stamp.cjs)", stamped);
   }

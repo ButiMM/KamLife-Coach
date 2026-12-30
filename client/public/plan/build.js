@@ -18,7 +18,8 @@
     pull: { m: "Back", feel: "The sides of your back pulling down.", re: /pulldown/i },
     lat: { m: "Back", feel: "The sides of your back.", re: /row/i },
     bi: { m: "Biceps", feel: "The front of your arms.", re: /biceps|hammer|curl/i },
-    tri: { m: "Triceps", feel: "The back of your arms.", re: /triceps|pushdown/i }
+    tri: { m: "Triceps", feel: "The back of your arms.", re: /triceps|pushdown/i },
+    abs: { m: "Abs", feel: "Your tummy, not your neck.", re: /crunch|leg raise/i }
   };
   const H = {
     hip: ["Upper back supported, feet flat, shins straight up at the top.", "Drive through your heels and lift your hips.", "Squeeze HARD for one second, then lower slowly."],
@@ -47,7 +48,7 @@
     tri: ["Elbows pinned to your sides.", "Push down until your arms are straight.", "Come up slowly to 90 degrees."],
     over: ["Weight behind your head, elbows pointing forward.", "Straighten your arms up.", "Lower slowly until you feel the stretch."]
   };
-  const NO = { hip: "Don’t arch your lower back to get higher.", split: "Don’t push off your back foot.", press: "Don’t let your knees cave in.", rdl: "Don’t turn it into a squat. Your knees hardly move.", curl: "Don’t let the weight drop back.", ext: "Don’t swing the weight.", calf: "Don’t bounce.", kick: "Don’t arch your back to kick higher.", chest: "Don’t let your shoulders roll forward.", fly: "Don’t turn it into a press.", row: "Don’t lean back to pull.", pull: "Don’t pull behind your neck.", lat: "Don’t shrug your shoulders.", ohp: "Don’t arch your back.", side: "Too heavy if you have to swing.", rear: "Don’t pull with your neck.", bi: "Don’t swing your body.", tri: "Don’t let your elbows drift." };
+  const NO = { hip: "Don’t arch your lower back to get higher.", split: "Don’t push off your back foot.", press: "Don’t let your knees cave in.", rdl: "Don’t turn it into a squat. Your knees hardly move.", curl: "Don’t let the weight drop back.", ext: "Don’t swing the weight.", calf: "Don’t bounce.", kick: "Don’t arch your back to kick higher.", chest: "Don’t let your shoulders roll forward.", fly: "Don’t turn it into a press.", row: "Don’t lean back to pull.", pull: "Don’t pull behind your neck.", lat: "Don’t shrug your shoulders.", ohp: "Don’t arch your back.", side: "Too heavy if you have to swing.", rear: "Don’t pull with your neck.", bi: "Don’t swing your body.", tri: "Don’t let your elbows drift.", abs: "Don’t let your lower back lift off the floor." };
   const V = [
     ["hip", "g", "Hip thrust", "hipthrust"], ["hip", "d", "Dumbbell hip thrust", "hipthrustdb"], ["hip", "m", "Cable pull-through", "pullthrough", ["Back to the pulley, cable between your legs.", "Push your hips back until your hamstrings stretch.", "Drive your hips forward and squeeze HARD."]], ["hip", "n", "Single-leg glute bridge", "bridge", ["On your back, one foot flat, other leg up.", "Drive through your heel and lift your hips.", "Squeeze for one second. Do both sides."]],
     ["split", "g", "Bulgarian split squat", "split"], ["split", "d", "Dumbbell split squat", "split"], ["split", "n", "Chair split squat", "splitchair"], ["split", "d", "Step-up", "stepup", ["Whole foot on the step.", "Push through that heel and stand all the way up.", "Step down slowly. Finish one side first."]],
@@ -67,7 +68,8 @@
     ["rear", "g", "Rear delt fly", "rearfly"], ["rear", "m", "Face pull", "facepull", ["Rope on the top pulley, step back.", "Pull to your FACE, elbows high.", "Squeeze your shoulder blades, then back slowly."]], ["rear", "d", "Dumbbell rear delt fly", "rearflydb"], ["rear", "b", "Band pull-apart", "pullapart"], ["rear", "n", "Rear delt fly with 2L bottles", "rearflybottle"],
     ["bi", "g", "Cable curl", "curlcable"], ["bi", "m", "Cable curl", "curlcable"], ["bi", "d", "Dumbbell curl", "curldb"], ["bi", "d", "Hammer curl", "hammer"], ["bi", "b", "Band curl", "curlband"], ["bi", "n", "Backpack curl", "curlbag"],
     ["tri", "g", "Triceps pushdown", "pushdown"], ["tri", "m", "Triceps pushdown", "pushdown"], ["tri", "d", "Overhead dumbbell extension", "overhead", H.over], ["tri", "b", "Band pushdown", "pushdownband"], ["tri", "n", "Close-hands push-up", "pushclose", ["Hands close together, on your knees if you need to.", "Lower with your elbows TUCKED in.", "Push up and squeeze the back of your arms."]],
-    ["pull", "d", "Dumbbell pullover", "pullover", ["On your back, dumbbells over your chest.", "Lower them behind your head, arms almost straight.", "Pull back over your chest."]], ["ohp", "n", "Backpack shoulder press", "ohpbag", ["Hold the bag by its sides, at your chest.", "Push straight up.", "Lower slowly back to your chest."]]
+    ["pull", "d", "Dumbbell pullover", "pullover", ["On your back, dumbbells over your chest.", "Lower them behind your head, arms almost straight.", "Pull back over your chest."]], ["ohp", "n", "Backpack shoulder press", "ohpbag", ["Hold the bag by its sides, at your chest.", "Push straight up.", "Lower slowly back to your chest."]],
+    ["abs", "gmdbn", "Lying leg raise", "legraise", ["Lie flat, hands next to you, lower back pressed DOWN.", "Lift both legs together until they’re above your hips.", "Three seconds down. Stop before your heels touch the floor."]], ["abs", "gmdbn", "Crunch", "crunch", ["On your back, knees bent, hands on your thighs.", "Curl your ribs towards your hips until your hands reach your knees.", "Squeeze for one second, then down SLOWLY."]]
   ].map(([s, e, n, v, how]) => ({ s, e, n, v, how: how || H[s] }));
   const FULL = "Full body", UP = "Upper body", LOW = "Lower body";
   const T = {
@@ -115,6 +117,15 @@
     });
     return { sex: cfg.sex, name: cfg.name || "", place: ctx.gym ? PLACE.g : MULTI.filter(k => ctx.kit.includes(k)).length > 2 ? PLACE.m : ctx.kit.includes("db") ? PLACE.d : ctx.kit.includes("bd") ? PLACE.b : ctx.kit.length ? "At home" : PLACE.n, gym: ctx.gym, days };
   }
+  const okDay = d => d && Array.isArray(d.x) && d.x.length, isPlan = l => Array.isArray(l) && l.length > 0 && l.every(okDay);
+  function exact(cfg, l, inside) {
+    const ctx = { kit: inside ? [] : cfg.kit || kitOf(cfg.eq || ""), gym: !inside && (cfg.kit ? !!cfg.gym : (cfg.eq || "").includes("g")), no: cfg.no || [] }, base = build({ ...cfg, days: Math.min(4, Math.max(2, l.length)), ...(inside ? { kit: [], gym: false } : {}) }), week = {};
+    return { ...base, days: l.map(d => { const seen = new Set(); return { title: d.t || FULL, items: d.x.map(([i, sets, reps]) => {
+      let v = V[i]; if (!v) return null; if (inside) { const c = choices(v.s, ctx).filter(x => !/harder/.test(x.n)), f = c.filter(x => !seen.has(x.n)); v = f.length ? f[(week[v.s] || 0) % f.length] : null; if (!v) return null; week[v.s] = (week[v.s] || 0) + 1; }
+      if (seen.has(v.n)) return null; seen.add(v.n); return { ...item(v.s, v, ctx, sets), ...(reps && !inside ? { range: reps } : {}) };
+    }).filter(Boolean) }; }) };
+  }
+  const written = p => p.days.map(d => ({ t: d.title, x: d.items.map(i => i.range ? [i.id, i.sets, i.range] : [i.id, i.sets]) })), fits = (slot, cfg) => choices(slot, { kit: cfg.kit || kitOf(cfg.eq || ""), gym: !!cfg.gym, no: [] });
   const clean = x => String(x || "").replace(/[^\p{L}' -]/gu, "").trim().slice(0, 20);
   function encode(cfg) {
     const kit = cfg.kit || kitOf(cfg.eq || ""), mask = ALL.reduce((m, k, i) => m + (kit.includes(k) ? 2 ** i : 0), 0), gym = cfg.kit ? !!cfg.gym : (cfg.eq || "").includes("g");
@@ -137,5 +148,5 @@
   }
   const HITS = { hip: ["Glutes", "Hamstrings"], split: ["Quads", "Glutes"], press: ["Quads", "Glutes"], rdl: ["Hamstrings", "Glutes"], ohp: ["Shoulders", "Triceps"], rear: ["Shoulders", "Back"], chest: ["Chest", "Triceps"], row: ["Back", "Biceps"], pull: ["Back", "Biceps"], lat: ["Back", "Biceps"] };
   Object.keys(S).forEach(k => { S[k].hits = HITS[k] || [S[k].m]; });
-  root.KAMLIFE_BUILD = { build, encode, decode, enrich, library: V, slots: S, KIT, GYM, kitOf };
+  root.KAMLIFE_BUILD = { build, exact, written, isPlan, fits, encode, decode, enrich, library: V, slots: S, KIT, GYM, kitOf };
 })(typeof window === "undefined" ? globalThis : window);
