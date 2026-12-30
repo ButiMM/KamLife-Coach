@@ -120,13 +120,14 @@
   const BEST = { side: ["upright", "shoulderpress"], ext: ["legpress", "hack", "lungedb"], split: ["stepup", "lungedb", "goblet"], pull: ["rowclose", "straightarm", "onearm"], press: ["hack", "legpress", "goblet"], hip: ["pullthrough", "hipthrustdb"], ohp: ["dbpress", "upright"], row: ["rowclose", "bentrow"], lat: ["rowfloor", "rowwide", "onearm"], tri: ["ropepush", "ropeover"], bi: ["ropecurl", "curldb"], chest: ["benchpress", "chestpress", "benchdb"], fly: ["cablefly", "flydb"], curl: ["lyingcurl", "legcurl", "rdlcable"] };
   function other(slot, c, man, day) {
     const l = [slot, ...(NEAR[slot] || [])].flatMap(s => choices(s, c)), out = [], first = c.gym && BEST[slot]; if (first) l.sort((a, b) => (first.indexOf(a.v) + 99) % 99 - (first.indexOf(b.v) + 99) % 99);
-    const add = v => { if (v.v !== man && !(day || []).includes(v.v) && !out.some(o => o.v === v.v)) out.push(v); }; l.forEach(add);
+    const add = v => { if (shown(v, c) !== man && !(day || []).includes(shown(v, c)) && !out.some(o => o.v === v.v)) out.push(v); }; l.forEach(add);
     if (out.length < 3) (WEAK[slot] || []).flatMap(s => choices(s, c)).forEach(v => { if (out.length < 4) add(v); });
-    return out.slice(0, MAX).map(a => ({ id: V.indexOf(a), man: a.v, ...say(a, c), feel: S[a.s].feel, no: NO[a.s], muscle: S[a.s].m }));
+    return out.slice(0, MAX).map(a => ({ id: V.indexOf(a), man: shown(a, c), ...say(a, c), feel: S[a.s].feel, no: NO[a.s], muscle: S[a.s].m }));
   }
   const settle = (l, c) => l.map(i => ({ ...i, alts: other(i.slot, c, i.man, l.map(x => x.man)) }));
+  const shown = (v, c) => v.v === "split" && !c.gym && !(c.kit || []).includes("bn") ? "splitdb" : v.v;
   const say = (v, c) => c.gym ? { name: v.n.replace(" on a step", ""), how: v.how.map(x => x.replace("on a chair", "on a bench")) } : { name: v.n, how: v.how };
-  function item(slot, v, c, sets) { return { slot, id: V.indexOf(v), man: v.v, ...say(v, c), feel: S[slot].feel, no: NO[slot], muscle: S[slot].m, sets: sets || S[slot].sets || 3, alts: [] }; }
+  function item(slot, v, c, sets) { return { slot, id: V.indexOf(v), man: shown(v, c), ...say(v, c), feel: S[slot].feel, no: NO[slot], muscle: S[slot].m, sets: sets || S[slot].sets || 3, alts: [] }; }
   const DB = {
     2: [[FULL, "goblet rdl floorpress onearm lateral overhead calfdb"], [FULL, "split hipthrustdb floorpress onearm dbpress curldb calfdb"]],
     3: [[FULL, "goblet rdl floorpress onearm lateral overhead calfdb"], [FULL, "split hipthrustdb floorpress bentrow rearflydb curldb overhead"], [FULL, "frontsquat rdl dbpress onearm lateral calfdb hammer"]],

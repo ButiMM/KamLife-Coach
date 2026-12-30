@@ -1,6 +1,7 @@
 // the other options borrow the coaching of the move they stand in for, with their own set-up
 const same = (c, o) => ({ ...c, ...o, tap: { ...c.tap, ...(o.tap || {}) } }), first = (c, ...a) => a.map((x, i) => [...x, ...c.steps[i].slice(2)]).concat(c.steps.slice(a.length));
 export const more2 = C => ({
+  splitdb: same(C.split, { name: "Dumbbell split squat", view: C.splitchair.view, steps: C.splitchair.steps }),
   bbsquat: same(C.squat, { name: "Barbell squat", kg: "5", view: [58, 9, 5.4, 0, -.1, .9], steps: first(C.squat, ["Bar on your upper back", "On the muscle, not on your neck."]) }),
   bbrdl: same(C.rdl, { name: "Barbell Romanian deadlift", kg: "5", steps: first(C.rdl, ["Bar against your thighs", "Knees soft, chest proud."]) }),
   bbrow: same(C.bentrow, { name: "Barbell row", kg: "2,5–5", steps: first(C.bentrow, ["Hips back, back flat", "The bar hangs under your shoulders."]) }),

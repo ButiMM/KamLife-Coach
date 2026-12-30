@@ -6,6 +6,7 @@ const wide = o => ({ ...o, feet: both(x => ({ p: v(x * 0.33, 0, 0.069), q: rz(x 
 const front = (p, b) => { const o = stand(b, 2), s = sh(b, o.hip, 2), a = lerp(10, 86, p) * D, r = b.arm + 0.02; return { ...o, hands: two({ grab: v(0.17, s.y - Math.sin(a) * r, s.z - Math.cos(a) * r), grip: G.pro, pole: v(1, 0.4, -0.3) }) }; };
 const press = [(s, b) => v(0.37, s.y - 0.13, s.z + 0.24), (s, b) => v(0.2, s.y - 0.03, s.z + b.arm + 0.02)];
 export const MORE2 = {
+  splitdb: { pose(p, b) { const o = MOVES.split.pose(p, b); return { ...o, feet: { L: o.feet.L, R: { ...o.feet.R, p: v(-0.1, 0.58, 0.5) } } }; }, build(g, B, s) { s(0.5); const f = 0.5 - B.reach(v(-0.1, 0.63, 0.5), v(0, 0, -1), t => t.y > 0.6 && t.x < -0.02 && t.z < 0.6 && t.y < 0.9) + 0.004, k = new Home(g); k.chair(-0.05, 0.76, 1, f); return k.dbs(1.05); }, after: (d, o, H) => d(H) },
   bbsquat: { pose(p, b) { const o = squat(p, b), s = o.s; return { ...o, hands: two({ grab: v(0.36, s.y + 0.045, s.z + 0.0), grip: G.pro, pole: v(0.5, 0.9, -0.9) }) }; }, ...bar(0.205) },
   bbrdl: { pose: (p, b) => MOVES.rdl.pose(p, b), ...bar(0.205) },
   bbrow: { pose: (p, b) => MORE.bentrow.pose(p, b), ...bar() },
