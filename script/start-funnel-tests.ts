@@ -99,7 +99,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     // 29 Dec: one 3D trainer for every move. Each move it lists has its start, finish and small picture, woman and man.
     const T = "client/public/plan/t/", list = JSON.parse(/const GYM = (\[.*?\]);/s.exec(readFileSync(T + "t.js", "utf8"))![1]);
     check("a phone without 3D gets the short picture, so the lesson is not under the buttons", /"two1"/.test(readFileSync("client/public/plan/t/t.js", "utf8")) && /\.vid\.two1\{/.test(readFileSync("client/public/plan/t/t.css", "utf8")));
-    check("the link says train any days, and sends food and steps to Kam", /Train any days that suit you/.test(readFileSync("client/public/plan/t/t.js", "utf8")) && /Send Kam my day/.test(readFileSync("client/public/plan/t/t.js", "utf8")));
+    const tj0 = readFileSync("client/public/plan/t/t.js", "utf8"); check("the days go in order: nobody picks leg day twice and skips upper (founder, 30 Dec)", !/any days that suit|Which day\?|What does today look like/i.test(tj0 + readFileSync("client/public/plan/today.js", "utf8")) && /day = \(S\.last \+ 1\) % N/.test(tj0) && /Send Kam my day/.test(tj0));
     check("someone who trains at home opens their link on a home, not a gym", /n = "home"/.test(readFileSync("client/public/plan/t/t.js", "utf8")) && existsSync("client/public/plan/plate/s/home.webp"));
     check("every training move has its start and finish picture, woman and man", list.length >= 66 && ["f", "m"].every((x) => list.every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))));
   }
@@ -160,7 +160,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
         const L = d.items.filter((i: any) => leg.includes(i.slot)).length, U = d.items.length - L, men = d.items.map((i: any) => i.man), sl = d.items.map((i: any) => i.slot), any = (...x: string[]) => x.some(q => sl.includes(q));
         if (/Lower/.test(d.title) && (U || L !== 5)) wrong.add("a lower day is 5 leg moves"); if (/Upper/.test(d.title) && L) wrong.add("no legs on an upper day"); if (/Full/.test(d.title) && (d.items.length !== 7 || L < 3 || U < 3)) wrong.add("a full-body day is 7 moves, 3 up and 3 down");
         if (sex === "f" && /Full/.test(d.title) && !(any("row", "pull", "lat") && any("side", "ohp", "rear") && any("bi", "tri"))) wrong.add("women train back, shoulders and arms every full-body day"); if (new Set(men).size !== men.length) wrong.add("the same move twice");
-        d.items.forEach((i: any) => { if (/squat|^leg press/i.test(i.name)) squats++; B.slots[i.slot].hits.forEach((h: string) => (hits[h] = hits[h] || new Set()).add(di)); if (!i.alts.length && !["calf", "bi"].includes(i.slot)) wrong.add("no alternative for " + i.name); [i, ...i.alts].forEach((x: any) => { if (home.test(x.name)) wrong.add("home move at the gym: " + x.name); if (need[x.man] && !kit.includes(need[x.man])) wrong.add("a machine they don't have: " + x.name); }); i.alts.forEach((x: any) => { if (men.includes(x.man)) wrong.add("the alternative is already in the day"); }); });
+        d.items.forEach((i: any) => { if (/squat|^leg press/i.test(i.name)) squats++; B.slots[i.slot].hits.forEach((h: string) => (hits[h] = hits[h] || new Set()).add(di)); if (i.alts.length < (i.slot === "calf" ? 1 : 2)) wrong.add("only " + i.alts.length + " other options for " + i.name); [i, ...i.alts].forEach((x: any) => { if (home.test(x.name)) wrong.add("home move at the gym: " + x.name); if (need[x.man] && !kit.includes(need[x.man])) wrong.add("a machine they don't have: " + x.name); }); i.alts.forEach((x: any) => { if (men.includes(x.man)) wrong.add("the alternative is already in the day"); }); });
       });
       if (squats > 2) wrong.add("more than two squat moves a week"); ["Glutes", "Quads", "Hamstrings", "Calves", "Back", "Chest", "Shoulders", "Biceps", "Triceps"].forEach(h => { if (!hits[h] || hits[h].size < 2) wrong.add(h + " not twice a week"); });
       if (!m) B.home({}, p.days).forEach((d: any) => { if (d.items.length < 5 || d.items.some((i: any) => [i, ...i.alts].some((x: any) => /backpack|bottle/i.test(x.name)))) wrong.add("a gym client's day at home is only their body"); });
@@ -170,7 +170,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("3,072 gym programmes follow how Kam coaches, and a gym client is never given a home move", wrong.size === 0);
     // 30 Dec: his own link opened "At home, no equipment", because an old tap was still saved on his phone. Home exists only when Kam switches it on for that client.
     check("a gym client's link can't open at home, whatever is saved on the phone", tj.includes("canHome = () => about().home === true &&") && tj.includes("athome = canHome() && ("));
-    const life = /const LIFE = \{([\s\S]*?)\n  \};/.exec(tj)![1]; check("a long day or a night shift makes the workout shorter, it never moves it home", !/, 1, "/.test(life) && !/backpack|athome/.test(life));
+    const pics = (JSON.parse((/const GYM = (\[.*?\]);/s.exec(tj) || [])[1]) as string[]).filter(m => { const g = new Function("return " + /const GEAR = (\{.*?\})/s.exec(tj)![1])(), mach = JSON.parse(/MACH = (\[.*?\])/s.exec(tj)![1]); return (g[m] ? [g[m]] : mach.includes(m) ? [m] : ["f/" + m, "m/" + m]).some((f: string) => !existsSync("client/public/plan/t/g/" + f + ".webp")); }); check("every move has its own picture in the row they tap when a machine is taken", pics.length === 0, pics.join(", "));
     const { execFileSync } = await import("node:child_process"); let stamped = true; try { execFileSync("node", ["client/plan3d/stamp.cjs", "--check"]); } catch { stamped = false; }
     check("every file of the link carries its own version, so nobody trains on an old one (run node client/plan3d/stamp.cjs)", stamped);
   }
@@ -466,7 +466,7 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
       if (new Set(d.items.map((i: any) => i.name)).size !== d.items.length) bad.add(id + " repeat");
       if (/^Lower/.test(d.title) && (d.items.length !== 5 || d.items.some((i: any) => /Back|Chest|Shoulders|Biceps|Triceps/.test(i.muscle)))) bad.add(id + " lower");
       if (/^Upper/.test(d.title) && d.items.some((i: any) => /Glutes|Quads|Hamstrings|Calves/.test(i.muscle))) bad.add(id + " upper");
-      for (const i of d.items) if (!i.man || i.how.length !== 3 || (!i.alts.length && !["calf", "bi"].includes(i.slot)) || /seated calf/i.test(i.name)) bad.add(`${id} ${i.name}`);
+      for (const i of d.items) if (!i.man || i.how.length !== 3 || !i.alts.length || /seated calf/i.test(i.name)) bad.add(`${id} ${i.name}`);
       if (eq.includes("g") !== /incline walk on the treadmill/.test(d.walk)) bad.add(id + " walk");
     }
   }
