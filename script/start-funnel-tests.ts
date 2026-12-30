@@ -101,7 +101,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("a phone without 3D gets the short picture, so the lesson is not under the buttons", /"two1"/.test(readFileSync("client/public/plan/t/t.js", "utf8")) && /\.vid\.two1\{/.test(readFileSync("client/public/plan/t/t.css", "utf8")));
     const tj0 = readFileSync("client/public/plan/t/t.js", "utf8"); check("a client moved from 4 days to 3 still opens: old day numbers never point past the plan", /const title = i => plan\.days\[i % plan\.days\.length\]/.test(tj0)); check("the days go in order: nobody picks leg day twice and skips upper (founder, 30 Dec)", !/any days that suit|Which day\?|What does today look like/i.test(tj0 + readFileSync("client/public/plan/today.js", "utf8")) && /day = \(S\.last \+ 1\) % N/.test(tj0) && /Send Kam my day/.test(tj0));
     check("someone who trains at home opens their link on a home, not a gym", /n = "home"/.test(readFileSync("client/public/plan/t/t.js", "utf8")) && existsSync("client/public/plan/plate/s/home.webp"));
-    check("every training move has its start and finish picture, woman and man", list.length >= 66 && ["f", "m"].every((x) => list.every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))));
+    check("every training move has its start and finish picture, woman and man", list.length >= 66 && ["f", "m"].every((x) => list.every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e) || existsSync(T + "h/" + x + "/" + n + e)))));
   }
   {
     // 28 Dec: Kam's report. A day nobody reported is "not reported", never a missed day, and the advice never holds a food the client is allergic to.
@@ -250,11 +250,21 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   for (const f of ["programmes", "build"]) new Function("window", readFileSync(`client/public/plan/${f}.js`, "utf8"))(w);
   const app = new Function("window", readFileSync("client/public/plan/app.js", "utf8") + "\nreturn { fromProgramme };")(w);
   const missing = new Set<string>();
-  const need = (man: string, who: string) => { if (!["f", "m"].every(s => existsSync(`client/public/plan/t/${s}/${man}_a.webp`) || existsSync(`client/public/plan/gym/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
+  const need = (man: string, who: string) => { if (!["", "h/"].some(h => ["f", "m"].every(s => existsSync(`client/public/plan/t/${h}${s}/${man}_a.webp`))) && !["f", "m"].every(s => existsSync(`client/public/plan/gym/${s}/${man}.webp`))) missing.add(`${who}: ${man}`); };
   for (const v of w.KAMLIFE_BUILD.library) need(v.v, v.n);
   for (const k of Object.keys(w.KAMLIFE_PROGRAMMES)) for (const d of app.fromProgramme(k).days) for (const i of d.items) { need(i.man, i.name); for (const a of i.alts) need(a.man, a.name); }
   const served = ["programmes.js", "build.js", "app.js", "train.js", "index.html"].map(f => readFileSync("client/public/plan/" + f, "utf8")).join("");
   check(`every exercise is shown in the KamLife gym for women and men, and no page links to YouTube${missing.size ? ` (missing: ${[...missing].slice(0, 4).join("; ")})` : ""}`, missing.size === 0 && !/youtu|ytimg/i.test(served));
+}
+
+// 30 Dec (founder): "There are chairs in gyms and houses in gyms." A gym client only gets gym moves, a home client only home moves, and every picture of a move is drawn in that room.
+{
+  const w: any = {}, wrong = new Set<string>(); new Function("window", readFileSync("client/public/plan/build.js", "utf8"))(w); const B = w.KAMLIFE_BUILD, all: string[] = B.KIT.map((k: string[]) => k[0]);
+  const kits = [[], ...all.map(k => [k]), ...all.flatMap((a, i) => all.slice(i + 1).map(b => [a, b])), ...all.map(k => all.filter(x => x !== k)), ["lc", "le", "cp", "pd", "pl", "sr", "cb"], ["lc", "le", "cp", "pd", "pl", "sr", "cb", "db"], ["db", "bn", "st"]];
+  for (const gym of [true, false]) for (const kit of kits) for (const sex of ["f", "m"]) for (const days of [2, 3, 4]) for (const d of B.build({ sex, days, kit, gym, focus: "", keep: true }).days) for (const i of d.items) for (const m of [i.man, ...i.alts.map((a: any) => a.man)]) {
+    if (gym && /bag|bottle|chair|towel|band|table|pullapart|^push|^pike$/.test(m) && !/^pushdown$/.test(m)) wrong.add("gym gets " + m); if (!gym && /^(legpress|hack|calfpress|shoulderpress|cablefly)$/.test(m)) wrong.add("home gets " + m);
+    if (["_a", "_b", "_s"].some(x => !existsSync(`client/public/plan/t/${gym ? "" : "h/"}${sex}/${m}${x}.webp`)) || !existsSync(`client/public/plan/t/${gym ? "mg" : "mh"}/${sex}/${m}.webp`)) wrong.add("no " + (gym ? "gym" : "home") + " picture of " + m); }
+  check(`gym clients get gym moves in a gym, home clients get home moves in a home${wrong.size ? ` (${[...wrong].slice(0, 6).join("; ")})` : ""}`, wrong.size === 0);
 }
 
 // 26 Dec: a woman on 4 dumbbell days, 2 gym days or an ordinary home gym was shown the men's programme and the man's figure.
@@ -483,7 +493,7 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
 // 23 Dec: many clients are on cheap phones, so the mannequin drops its own detail when it can't keep up.
 
 // 23 Dec (founder): the programme is built from the exact machines she has. Whatever mix she has, she is only given moves she can do.
-{
+{ // a gym always has dumbbells: they step in when a gym client would otherwise be given a home move
   const w: any = {}; new Function("window", readFileSync("client/public/plan/build.js", "utf8"))(w);
   const B = w.KAMLIFE_BUILD, ids = B.KIT.map((k: any) => k[0]), jan = new Date("2027-01-12T10:00:00"), bad = new Set<string>(); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const machine: Record<string, string> = { legpress: "lp", calfpress: "lp", hack: "hs", legcurl: "lc", lyingcurl: "lc", legext: "le", chestpress: "cp", shoulderpress: "sp", pecdeck: "pd", rearfly: "pd", pulldown: "pl", rowwide: "sr", rowclose: "sr", hipthrust: "bb", kickback: "cb", pushdown: "cb", curlcable: "cb", facepull: "cb", goblet: "db", rdl: "db", curldb: "db", lateral: "db", bandrow: "bd", curlband: "bd" };
@@ -492,7 +502,7 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
     const cfg = { sex: rnd() < 0.5 ? "f" : "m", days: 2 + Math.floor(rnd() * 3), focus: "", keep: true, gym: rnd() < 0.5, kit, no, name: "Thandi" }, back = B.decode(B.encode(cfg));
     if (!back || back.kit.join() !== kit.join() || back.no.join() !== no.join() || back.gym !== cfg.gym || back.name !== "Thandi") { bad.add("link " + B.encode(cfg)); continue; }
     const p = B.build(back, jan);
-    for (const d of p.days) for (const i of d.items) if (machine[i.man] && !kit.includes(machine[i.man])) bad.add(`${i.name} without it`);
+    for (const d of p.days) for (const i of d.items) if (machine[i.man] && !kit.includes(machine[i.man]) && !(p.gym && machine[i.man] === "db")) bad.add(`${i.name} without it`);
     const hits = p.days.map((d: any) => new Set(d.items.flatMap((i: any) => B.slots[i.slot].hits)));
     for (const m of ["Glutes", "Quads", "Hamstrings", "Calves", "Back", "Chest", "Shoulders", "Biceps", "Triceps"]) if (hits.filter((h: any) => h.has(m)).length < 2) bad.add(m);
   }

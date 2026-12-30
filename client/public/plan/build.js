@@ -73,7 +73,7 @@
     ["abs", "gmdbn", "Lying leg raise", "legraise", ["Lie flat, hands next to you, lower back pressed DOWN.", "Lift both legs together until they’re above your hips.", "Three seconds down. Stop before your heels touch the floor."]], ["abs", "gmdbn", "Crunch", "crunch", ["On your back, knees bent, hands on your thighs.", "Curl your ribs towards your hips until your hands reach your knees.", "Squeeze for one second, then down SLOWLY."]],
     ["curl", "g", "Lying leg curl", "lyingcurl", ["Face down, knees just off the edge, pad just above your heels.", "Pull your heels to your bum. Hips stay DOWN.", "Hold one second, then let it back SLOWLY."], 1],
     ["chest", "g", "Lying chest press", "benchpress", ["Flat on your back, handles level with your chest.", "Push until your arms are almost straight.", "Come back slowly until you feel the stretch."], 1],
-    ["fly", "gm", "Cable fly", "cablefly", ["Stand between the cables, one step forward, soft elbows.", "Bring your hands together like a hug.", "Open slowly until you feel the stretch."], 1],
+    ["fly", "g", "Cable fly", "cablefly", ["Stand between the cables, one step forward, soft elbows.", "Bring your hands together like a hug.", "Open slowly until you feel the stretch."], 1],
     ["lat", "gm", "Cable row, sitting on the floor", "rowfloor", ["Sit tall, feet against the machine, knees soft.", "Pull to your waist with your elbows TUCKED in.", "Stretch all the way forward."], 1],
     ["press", "gd", "Barbell squat", "bbsquat", ["Bar on your upper back, not on your neck. Feet shoulder-width.", "Sit down between your knees, chest TALL.", "Push the floor away and stand up."], 1], ["press", "gd", "Dumbbell sumo squat", "sumodb", ["Feet wide, toes out, one dumbbell between your legs.", "Drop straight down, knees over your toes.", "Push the floor away and squeeze at the top."], 1], ["press", "n", "Sumo squat, three seconds down", "sumo", ["Feet wide, toes out.", "Count THREE seconds down, knees over your toes.", "Stand up fast and squeeze."], 1],
     ["rdl", "gd", "Barbell Romanian deadlift", "bbrdl", 0, 1], ["hip", "n", "Glute bridge", "bridge2", ["On your back, feet flat and close to your bum.", "Drive through your heels and lift your hips.", "Squeeze HARD for two seconds, then lower slowly."], 1], ["kick", "n", "Kick back on hands and knees", "donkey", ["Hands under your shoulders, knees under your hips.", "Knee stays bent. Push your heel to the ceiling.", "Squeeze at the top, then down slowly. Do both sides."], 1], ["calf", "gmdbn", "One-leg calf raise", "calf1", ["Ball of one foot on the edge, the other foot in the air.", "Go up as HIGH as you can.", "Hold one second, then sink into the stretch. Do both sides."], 1],
@@ -122,6 +122,7 @@
     const l = [slot, ...(NEAR[slot] || [])].flatMap(s => choices(s, c)), out = [], first = c.gym && BEST[slot]; if (first) l.sort((a, b) => (first.indexOf(a.v) + 99) % 99 - (first.indexOf(b.v) + 99) % 99);
     const add = v => { if (shown(v, c) !== man && !(day || []).includes(shown(v, c)) && !out.some(o => o.v === v.v)) out.push(v); }; l.forEach(add);
     if (out.length < 3) (WEAK[slot] || []).flatMap(s => choices(s, c)).forEach(v => { if (out.length < 4) add(v); });
+    if (c.gym && out.length < 2) [slot, ...(NEAR[slot] || [])].flatMap(s => choices(s, floor(c))).forEach(v => { if (out.length < 3) add(v); });
     if (!c.gym && out.length < 4) V.filter((v, i) => v.s === slot && v.e.includes("n") && !BAG.test(v.v) && !(c.no || []).includes(i)).forEach(v => { if (out.length < 5) add(v); });
     return out.slice(0, MAX).map(a => ({ id: V.indexOf(a), man: shown(a, c), ...say(a, c), feel: S[a.s].feel, no: NO[a.s], muscle: S[a.s].m }));
   }
@@ -135,8 +136,9 @@
     4: [[UP, "floorpress onearm dbpress overhead curldb"], [LOW, "goblet rdl lungedb hipthrustdb calfdb"], [UP, "floorpress onearm lateral overhead curldb"], [LOW, "split hipthrustdb rdl lungedb calfdb"]]
   };
   const SUB = { curl: ["rdl", "hip"], kick: ["hip"], fly: ["chest"], side: ["ohp", "rear"], rear: ["row"], ext: ["press", "split"], press: ["split"], split: ["press"], hip: ["rdl"], rdl: ["hip"] };
+  const place = cfg => { const gym = cfg.kit ? !!cfg.gym : (cfg.eq || "").includes("g"), kit = cfg.kit || kitOf(cfg.eq || ""); return { kit: gym ? kit.filter(k => k !== "bd") : kit, gym, no: cfg.no || [] }; }, floor = c => ({ ...c, kit: [...new Set([...c.kit, "db", "bn", "st"])] });
   function build(cfg, now) {
-    const ctx = { kit: cfg.kit || kitOf(cfg.eq || ""), gym: cfg.kit ? !!cfg.gym : (cfg.eq || "").includes("g"), no: cfg.no || [] }, month = (now || new Date()).getMonth();
+    const ctx = place(cfg), month = (now || new Date()).getMonth();
     const n = cfg.days === 4 && month === 11 && !cfg.keep ? 3 : cfg.days, week = {};
     const own = !ctx.gym && ctx.kit.includes("db") && MULTI.filter(k => ctx.kit.includes(k)).length < 3 && DB[n];
     const days = (own || T[cfg.sex + n]).map(([title, slots]) => {
@@ -145,7 +147,8 @@
         let c = choices(s, ctx).filter(v => !seen.has(v.n)), at = s; if (own && c.some(v => v.v === said[si])) c = c.filter(v => v.v === said[si]);
         const weights = !ctx.gym && (MULTI.some(k => ctx.kit.includes(k)) || ["db", "bd"].some(k => ctx.kit.includes(k))); if (weights && c.length && c.every(v => v.e === "n")) for (const q of SUB[s] || []) { const o = choices(q, ctx).filter(v => v.e !== "n" && !seen.has(v.n) && !first.includes(v.n)); if (o.length) { c = o; at = q; break; } }
         if (!c.length) for (const q of SUB[s] || []) { c = choices(q, ctx).filter(v => !seen.has(v.n) && !first.includes(v.n)); if (c.length) { at = q; break; } }
-        if (!c.length) c = V.filter((v, i) => v.s === s && v.e.includes("n") && !seen.has(v.n) && !ctx.no.includes(i)).sort((a, b) => BAG.test(a.v) - BAG.test(b.v));
+        if (!c.length && ctx.gym) for (const q of [s, ...(SUB[s] || NEAR[s] || [])]) { c = choices(q, floor(ctx)).filter(v => !seen.has(v.n) && !first.includes(v.n)); if (c.length) { at = q; break; } }
+        if (!c.length && !ctx.gym) c = V.filter((v, i) => v.s === s && v.e.includes("n") && !seen.has(v.n) && !ctx.no.includes(i)).sort((a, b) => BAG.test(a.v) - BAG.test(b.v));
         if (!c.length) return null;
         const main = c.filter(v => !v.spare && !/harder/.test(v.n)), same = main.filter(v => v.e === main[0].e), v = same.length ? same[(week[s] || 0) % same.length] : c[0];
         week[s] = (week[s] || 0) + 1; seen.add(v.n);
@@ -158,7 +161,7 @@
   const okDay = d => d && Array.isArray(d.x) && d.x.length, isPlan = l => Array.isArray(l) && l.length > 0 && l.every(okDay);
   const LEGS = ["hip", "split", "press", "rdl", "curl", "ext", "calf", "kick"], kind = l => { const a = l.some(i => LEGS.includes(i.slot)), b = l.some(i => !LEGS.includes(i.slot) && i.slot !== "abs"); return a && b ? FULL : a ? LOW : UP; };
   function exact(cfg, l) {
-    const ctx = { kit: cfg.kit || kitOf(cfg.eq || ""), gym: cfg.kit ? !!cfg.gym : (cfg.eq || "").includes("g"), no: cfg.no || [] };
+    const ctx = place(cfg);
     return { ...build({ ...cfg, days: Math.min(4, Math.max(2, l.length)) }), days: l.map(d => { const seen = new Set(); const items = settle(d.x.map(([i, sets, reps]) => {
       const v = V[i]; if (!v || seen.has(v.n)) return null; seen.add(v.n); return { ...item(v.s, v, ctx, sets), ...(reps ? { range: reps } : {}) };
     }).filter(Boolean), ctx); return { title: kind(items), items }; }) };
