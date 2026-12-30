@@ -17,7 +17,7 @@ window.KLDESK = function (K) {
   function draw() {
     const [s, sub] = page("Your clients.", "Loading…"); KP.all().then(j => {
       const l = j.clients.filter(c => c.cfg).map(read).sort((a, b) => b.q - a.q || b.last - a.last), old = j.clients.filter(c => !c.cfg), quiet = l.filter(x => x.q > 0).length, all = l.length + old.length; sub.textContent = all ? all + (all === 1 ? " person. " : " people. ") + (quiet ? quiet + (quiet === 1 ? " needs" : " need") + " a message." : "Nobody went quiet.") : "No clients here yet.";
-      const add = el("a", "go", "Add from a chat"), ask = wa("alt", "Send someone the questions", "Let’s set up your training 👌 One minute, tap your answers and send them to me:\n\n" + SITE + "new/"), ac = el("div", "acts"); add.href = "/plan/new/#chat"; ac.style.marginBottom = "22px"; ac.append(add, ask); s.append(ac);
+      const add = el("a", "go", "Make a link"), ask = wa("alt", "Send someone the questions", "Let’s set up your training 👌 One minute, tap your answers and send them to me:\n\n" + SITE + "new/"), ac = el("div", "acts"); add.href = "/plan/new/#chat"; ac.style.marginBottom = "22px"; ac.append(add, ask); s.append(ac);
       const row = (n, a, q, f) => { const b = bt("ml cl" + (q > 0 ? " qt" : ""), null, f), t = el("div", "dt"); t.append(el("b", "", n), el("span", "", a)); b.append(t); s.append(b); };
       l.forEach(x => row(x.n, x.s, x.q, () => one(x)));
       old.forEach(c => { let r = null; try { r = Y.dec(c.r); } catch (e) {} row(r && r.n || "No name yet", "Last active " + say(ago(c.at)) + ".", 0, () => { if (r) Y.kam(c.r, draw); }); });
