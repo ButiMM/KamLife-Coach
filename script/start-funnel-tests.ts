@@ -98,6 +98,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
   {
     // 29 Dec: one 3D trainer for every move. Each move it lists has its start, finish and small picture, woman and man.
     const T = "client/public/plan/t/", list = JSON.parse(/const GYM = (\[.*?\]);/s.exec(readFileSync(T + "t.js", "utf8"))![1]);
+    check("a phone without 3D gets the short picture, so the lesson is not under the buttons", /"two1"/.test(readFileSync("client/public/plan/t/t.js", "utf8")) && /\.vid\.two1\{/.test(readFileSync("client/public/plan/t/t.css", "utf8")));
     check("someone who trains at home opens their link on a home, not a gym", /n = "home"/.test(readFileSync("client/public/plan/t/t.js", "utf8")) && existsSync("client/public/plan/plate/s/home.webp"));
     check("every training move has its start and finish picture, woman and man", list.length >= 66 && ["f", "m"].every((x) => list.every((n: string) => ["_a.webp", "_b.webp", "_s.webp"].every((e) => existsSync(T + x + "/" + n + e)))));
   }
