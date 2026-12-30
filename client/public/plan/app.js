@@ -41,6 +41,7 @@ function fromProgramme(key) {
         const it = B.enrich(parts[0].trim(), +(/^\d/.exec(sets) || [3])[0], key);
         if (it) { it.reps = sets.replace(" x ", " of "); items.push(it); }
       });
+      const used = items.map(x => x.man); items.forEach(x => { x.alts = x.alts.filter(a => !used.includes(a.man)).slice(0, 3); });
       return { title: dayName(d.title), items, walk };
     })
   };

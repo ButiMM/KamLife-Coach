@@ -69,61 +69,85 @@
     ["bi", "g", "Cable curl", "curlcable"], ["bi", "m", "Cable curl", "curlcable"], ["bi", "d", "Dumbbell curl", "curldb"], ["bi", "d", "Hammer curl", "hammer"], ["bi", "b", "Band curl", "curlband"], ["bi", "n", "Backpack curl", "curlbag"],
     ["tri", "g", "Triceps pushdown", "pushdown"], ["tri", "m", "Triceps pushdown", "pushdown"], ["tri", "d", "Overhead dumbbell extension", "overhead", H.over], ["tri", "b", "Band pushdown", "pushdownband"], ["tri", "n", "Close-hands push-up", "pushclose", ["Hands close together, on your knees if you need to.", "Lower with your elbows TUCKED in.", "Push up and squeeze the back of your arms."]],
     ["pull", "d", "Dumbbell pullover", "pullover", ["On your back, dumbbells over your chest.", "Lower them behind your head, arms almost straight.", "Pull back over your chest."]], ["ohp", "n", "Backpack shoulder press", "ohpbag", ["Hold the bag by its sides, at your chest.", "Push straight up.", "Lower slowly back to your chest."]],
-    ["abs", "gmdbn", "Lying leg raise", "legraise", ["Lie flat, hands next to you, lower back pressed DOWN.", "Lift both legs together until they’re above your hips.", "Three seconds down. Stop before your heels touch the floor."]], ["abs", "gmdbn", "Crunch", "crunch", ["On your back, knees bent, hands on your thighs.", "Curl your ribs towards your hips until your hands reach your knees.", "Squeeze for one second, then down SLOWLY."]]
-  ].map(([s, e, n, v, how]) => ({ s, e, n, v, how: how || H[s] }));
+    ["abs", "gmdbn", "Lying leg raise", "legraise", ["Lie flat, hands next to you, lower back pressed DOWN.", "Lift both legs together until they’re above your hips.", "Three seconds down. Stop before your heels touch the floor."]], ["abs", "gmdbn", "Crunch", "crunch", ["On your back, knees bent, hands on your thighs.", "Curl your ribs towards your hips until your hands reach your knees.", "Squeeze for one second, then down SLOWLY."]],
+    ["curl", "g", "Lying leg curl", "lyingcurl", ["Face down, knees just off the edge, pad just above your heels.", "Pull your heels to your bum. Hips stay DOWN.", "Hold one second, then let it back SLOWLY."], 1],
+    ["chest", "g", "Lying chest press", "benchpress", ["Flat on your back, handles level with your chest.", "Push until your arms are almost straight.", "Come back slowly until you feel the stretch."], 1],
+    ["fly", "gm", "Cable fly", "cablefly", ["Stand between the cables, one step forward, soft elbows.", "Bring your hands together like a hug.", "Open slowly until you feel the stretch."], 1],
+    ["lat", "g", "Cable row, sitting on the floor", "rowfloor", ["Sit tall, feet against the machine, knees soft.", "Pull to your waist with your elbows TUCKED in.", "Stretch all the way forward."], 1]
+  ].map(([s, e, n, v, how, spare]) => ({ s, e, n, v, how: how || H[s], spare }));
   const FULL = "Full body", UP = "Upper body", LOW = "Lower body";
   const T = {
-    f3: [[FULL, "hip split curl chest row side bi"], [FULL, "rdl ext calf pull ohp tri bi"], [FULL, "press kick curl calf fly lat rear tri"]],
+    f3: [[FULL, "hip split curl chest row side bi"], [FULL, "rdl ext calf pull ohp tri bi"], [FULL, "press kick calf fly lat rear tri"]],
     m3: [[FULL, "chest pull press curl side tri calf"], [FULL, "ohp row rdl ext fly bi calf"], [FULL, "lat split hip curl side bi tri"]],
     f4: [[LOW, "hip split curl ext calf"], [UP, "pull chest row side tri bi"], [LOW, "press rdl curl ext calf"], [UP, "lat fly pull ohp bi tri"]],
     m4: [[UP, "chest pull row ohp tri bi"], [LOW, "press rdl ext curl calf"], [UP, "fly lat pull side bi tri"], [LOW, "split hip curl ext calf"]],
-    f2: [[FULL, "hip press curl chest pull side bi tri calf"], [FULL, "rdl ext kick fly row ohp bi tri calf"]],
-    m2: [[FULL, "chest pull press curl side bi tri calf"], [FULL, "ohp row fly rdl ext bi tri calf"]]
+    f2: [[FULL, "press curl calf pull chest side bi"], [FULL, "hip ext calf row fly ohp tri"]],
+    m2: [[FULL, "chest pull press curl calf side tri"], [FULL, "ohp row fly rdl ext calf bi"]]
   };
   const FOCUS = { g: ["hip", "kick", "split", "press", "rdl"], b: ["row", "pull", "lat", "side", "ohp", "rear"], a: ["bi", "tri"] };
   const PLACE = { g: "At the gym", m: "Home multi-gym", d: "Home dumbbells", b: "Home bands", n: "Home, no equipment" };
   const sum = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 1296; return h.toString(36).padStart(2, "0"); };
   const KIT = [["lp", "Leg press"], ["hs", "Hack squat"], ["lc", "Leg curl"], ["le", "Leg extension"], ["cp", "Chest press"], ["sp", "Shoulder press"], ["pd", "Pec deck"], ["pl", "Lat pulldown"], ["sr", "Seated row"], ["cb", "Cables"], ["bb", "Barbell or Smith"], ["bn", "Bench"], ["db", "Dumbbells"], ["bd", "Bands"], ["st", "Step or box"]];
   const ALL = KIT.map(k => k[0]), GYM = ALL.filter(k => k !== "bd"), MULTI = ["lc", "le", "cp", "pd", "pl", "sr", "cb"];
-  const NEEDS = { hipthrust: "bb bn", hipthrustdb: "db bn", pullthrough: "cb", split: "db bn", stepup: "db st", legpress: "lp", hack: "hs", cablesquat: "cb", goblet: "db", frontsquat: "db", rdl: "db", rdlcable: "cb", rdlband: "bd", legcurl: "lc", lyingcurl: "lc", legext: "le", lungedb: "db", calfpress: "lp", calfdb: "db", kickback: "cb", chestpress: "cp", floorpress: "db", pecdeck: "pd", rowwide: "sr", bentrow: "db", bandrow: "bd", pulldown: "pl", bandpull: "bd", onearm: "db", rowclose: "sr", bandrowclose: "bd", shoulderpress: "sp", dbpress: "db", upright: "cb", lateralcable: "cb", lateral: "db", lateralband: "bd", rearfly: "pd", facepull: "cb", rearflydb: "db", pullapart: "bd", curlcable: "cb", curldb: "db", hammer: "db", curlband: "bd", pushdown: "cb", overhead: "db", pullover: "db", pushdownband: "bd" };
+  const NEEDS = { hipthrust: "bb bn", hipthrustdb: "db bn", pullthrough: "cb", split: "db bn", stepup: "db st", legpress: "lp", hack: "hs", cablesquat: "cb", goblet: "db", frontsquat: "db", rdl: "db", rdlcable: "cb", rdlband: "bd", legcurl: "lc", lyingcurl: "lc", legext: "le", lungedb: "db", calfpress: "lp", calfdb: "db", kickback: "cb", chestpress: "cp", benchpress: "cp", cablefly: "cb", rowfloor: "cb", floorpress: "db", pecdeck: "pd", rowwide: "sr", bentrow: "db", bandrow: "bd", pulldown: "pl", bandpull: "bd", onearm: "db", rowclose: "sr", bandrowclose: "bd", shoulderpress: "sp", dbpress: "db", upright: "cb", lateralcable: "cb", lateral: "db", lateralband: "bd", rearfly: "pd", facepull: "cb", rearflydb: "db", pullapart: "bd", curlcable: "cb", curldb: "db", hammer: "db", curlband: "bd", pushdown: "cb", overhead: "db", pullover: "db", pushdownband: "bd" };
   const kitOf = eq => { if (Array.isArray(eq)) return eq; const k = new Set(); if (eq.includes("g")) GYM.forEach(x => k.add(x)); if (eq.includes("m")) MULTI.forEach(x => k.add(x)); if (eq.includes("d")) ["db", "bn", "st"].forEach(x => k.add(x)); if (eq.includes("b")) k.add("bd"); return [...k]; };
   const can = (v, kit) => (NEEDS[v.v] || "").split(" ").every(n => !n || kit.includes(n) || (n === "bn" && v.e !== "g" && v.v !== "hipthrustdb"));
   function choices(slot, c) {
     const kit = c.kit, order = c.gym ? "gdmbn" : MULTI.some(k => kit.includes(k)) ? "mdbn" : "dbn", out = [];
     order.split("").forEach(e => V.forEach((v, i) => { if (v.s === slot && v.e.includes(e) && can(v, kit) && !(c.no || []).includes(i) && !out.some(o => o.n === v.n)) out.push(v); }));
     if (slot === "rdl" && kit.includes("db")) out.sort((a, b) => (b.v === "rdl") - (a.v === "rdl"));
-    return out.length ? out : V.filter((v, i) => v.s === slot && v.e.includes("n") && !(c.no || []).includes(i));
+    const body = V.filter((v, i) => v.s === slot && v.e.includes("n") && !(c.no || []).includes(i));
+    if (c.body) return body.filter(v => !BAG.test(v.v));
+    if (c.gym) { const g = out.filter(v => v.e !== "n"), best = g.filter(v => !NOTGYM.includes(v.v)); return best.length ? best : g; }
+    if (slot === "hip" && kit.includes("bb") && kit.includes("bn") && !(c.no || []).includes(0)) out.unshift(V[0]);
+    const l = out.length ? out : body, real = l.filter(v => !BAG.test(v.v));
+    return ["db", "bd", "bb", ...MULTI].some(k => kit.includes(k)) && real.length ? real : l;
   }
-  const WITH = { b: "If you have bands", d: "If you have dumbbells", m: "On a cable or multi-gym", g: "At a gym" };
-  function other(slot, c, man) {
-    const fresh = (a, i, l) => a.v !== man && l.findIndex(x => x.v === a.v) === i, mine = choices(slot, c);
-    const own = mine.filter(fresh).slice(0, 4).map(a => ({ name: a.n, man: a.v, how: a.how }));
-    const rest = "bdmgn".split("").flatMap(e => V.filter(v => v.s === slot && v.e[0] === e && !mine.includes(v) && !own.some(o => o.man === v.v)).map(v => ({ name: v.n, man: v.v, how: v.how, need: WITH[e] })));
-    return own.concat(rest.filter((a, i, l) => a.man !== man && l.findIndex(x => x.man === a.man) === i).slice(0, Math.max(0, 3 - own.length)));
+  const BAG = /bag|bottle/, NOTGYM = ["lateral", "calfdb"];
+  const NEAR = { hip: ["kick", "rdl"], kick: ["hip", "split"], split: ["ext", "press"], press: ["split", "ext"], ext: ["press", "split"], rdl: ["curl", "hip"], curl: ["rdl"], chest: ["fly"], fly: ["chest"], row: ["lat", "pull"], lat: ["row", "pull"], pull: ["lat", "row"], side: ["ohp", "rear"], ohp: ["side"], rear: ["row"] };
+  const WEAK = { tri: ["chest", "ohp"], bi: ["pull", "row"] };
+  const BEST = { side: ["upright", "shoulderpress"], ext: ["legpress", "hack", "lungedb"], split: ["stepup", "lungedb", "goblet"], pull: ["rowclose", "onearm"], press: ["hack", "legpress", "goblet"], hip: ["pullthrough", "hipthrustdb"], ohp: ["dbpress", "upright"], row: ["rowclose", "bentrow"], lat: ["rowfloor", "rowwide", "onearm"] };
+  function other(slot, c, man, day) {
+    const l = [slot, ...(NEAR[slot] || [])].flatMap(s => choices(s, c)), out = [], first = c.gym && BEST[slot]; if (first) l.sort((a, b) => (first.indexOf(a.v) + 99) % 99 - (first.indexOf(b.v) + 99) % 99);
+    l.forEach(v => { if (v.v !== man && !(day || []).includes(v.v) && !out.some(o => o.v === v.v)) out.push(v); });
+    if (!out.length) (WEAK[slot] || []).flatMap(s => choices(s, c)).forEach(v => { if (!(day || []).includes(v.v)) out.push(v); });
+    return out.slice(0, 3).map(a => ({ id: V.indexOf(a), name: a.n, man: a.v, how: a.how, feel: S[a.s].feel, no: NO[a.s], muscle: S[a.s].m }));
   }
-  function item(slot, v, c, sets) { return { slot, id: V.indexOf(v), name: v.n, man: v.v, how: v.how, feel: S[slot].feel, no: NO[slot], muscle: S[slot].m, sets: sets || S[slot].sets || 3, alts: other(slot, c, v.v) }; }
+  const settle = (l, c) => l.map(i => ({ ...i, alts: other(i.slot, c, i.man, l.map(x => x.man)) }));
+  function item(slot, v, c, sets) { return { slot, id: V.indexOf(v), name: v.n, man: v.v, how: v.how, feel: S[slot].feel, no: NO[slot], muscle: S[slot].m, sets: sets || S[slot].sets || 3, alts: [] }; }
+  const SUB = { curl: ["rdl", "hip"], kick: ["hip"], fly: ["chest"], side: ["ohp", "rear"], rear: ["row"], ext: ["press", "split"], press: ["split"], split: ["press"], hip: ["rdl"], rdl: ["hip"] };
   function build(cfg, now) {
     const ctx = { kit: cfg.kit || kitOf(cfg.eq || ""), gym: cfg.kit ? !!cfg.gym : (cfg.eq || "").includes("g"), no: cfg.no || [] }, month = (now || new Date()).getMonth();
-    const n = cfg.days === 4 && month === 11 && !cfg.keep ? 3 : cfg.days;
-    const week = {};
+    const n = cfg.days === 4 && month === 11 && !cfg.keep ? 3 : cfg.days, week = {};
     const days = T[cfg.sex + n].map(([title, slots]) => {
-      const seen = new Set();
-      return { title, items: slots.split(" ").map(s => {
-        const c = choices(s, ctx); if (!c.length) return null; const free = c.filter(v => !seen.has(v.n));
-        const same = (free.length ? free : c).filter((v, i, l) => v.e === l[0].e && !/harder/.test(v.n)), v = same[(week[s] || 0) % same.length] || c[0];
+      const seen = new Set(), all = slots.split(" "), first = all.map(s => (choices(s, ctx)[0] || {}).n);
+      const l = all.map(s => {
+        let c = choices(s, ctx).filter(v => !seen.has(v.n)), at = s;
+        if (!c.length) for (const q of SUB[s] || []) { c = choices(q, ctx).filter(v => !seen.has(v.n) && !first.includes(v.n)); if (c.length) { at = q; break; } }
+        if (!c.length) c = V.filter((v, i) => v.s === s && v.e.includes("n") && !seen.has(v.n) && !ctx.no.includes(i)).sort((a, b) => BAG.test(a.v) - BAG.test(b.v));
+        if (!c.length) return null;
+        const main = c.filter(v => !v.spare && !/harder/.test(v.n)), same = main.filter(v => v.e === main[0].e), v = same.length ? same[(week[s] || 0) % same.length] : c[0];
         week[s] = (week[s] || 0) + 1; seen.add(v.n);
-        return item(s, v, ctx, (FOCUS[cfg.focus] || []).includes(s) ? 4 : 0);
-      }).filter(Boolean) };
+        return item(at, v, ctx, (FOCUS[cfg.focus] || []).includes(s) ? 4 : 0);
+      }).filter(Boolean);
+      return { title, items: settle(l, ctx) };
     });
     return { sex: cfg.sex, name: cfg.name || "", place: ctx.gym ? PLACE.g : MULTI.filter(k => ctx.kit.includes(k)).length > 2 ? PLACE.m : ctx.kit.includes("db") ? PLACE.d : ctx.kit.includes("bd") ? PLACE.b : ctx.kit.length ? "At home" : PLACE.n, gym: ctx.gym, days };
   }
   const okDay = d => d && Array.isArray(d.x) && d.x.length, isPlan = l => Array.isArray(l) && l.length > 0 && l.every(okDay);
-  function exact(cfg, l, inside) {
-    const ctx = { kit: inside ? [] : cfg.kit || kitOf(cfg.eq || ""), gym: !inside && (cfg.kit ? !!cfg.gym : (cfg.eq || "").includes("g")), no: cfg.no || [] }, base = build({ ...cfg, days: Math.min(4, Math.max(2, l.length)), ...(inside ? { kit: [], gym: false } : {}) }), week = {};
-    return { ...base, days: l.map(d => { const seen = new Set(); return { title: d.t || FULL, items: d.x.map(([i, sets, reps]) => {
-      let v = V[i]; if (!v) return null; if (inside) { const c = choices(v.s, ctx).filter(x => !/harder/.test(x.n)), f = c.filter(x => !seen.has(x.n)); v = f.length ? f[(week[v.s] || 0) % f.length] : null; if (!v) return null; week[v.s] = (week[v.s] || 0) + 1; }
-      if (seen.has(v.n)) return null; seen.add(v.n); return { ...item(v.s, v, ctx, sets), ...(reps && !inside ? { range: reps } : {}) };
-    }).filter(Boolean) }; }) };
+  function exact(cfg, l) {
+    const ctx = { kit: cfg.kit || kitOf(cfg.eq || ""), gym: cfg.kit ? !!cfg.gym : (cfg.eq || "").includes("g"), no: cfg.no || [] };
+    return { ...build({ ...cfg, days: Math.min(4, Math.max(2, l.length)) }), days: l.map(d => { const seen = new Set(); return { title: d.t || FULL, items: settle(d.x.map(([i, sets, reps]) => {
+      const v = V[i]; if (!v || seen.has(v.n)) return null; seen.add(v.n); return { ...item(v.s, v, ctx, sets), ...(reps ? { range: reps } : {}) };
+    }).filter(Boolean), ctx) }; }) };
+  }
+  const LEGS = ["hip", "split", "press", "rdl", "curl", "ext", "calf", "kick"];
+  function home(cfg, days) {
+    const c = { kit: [], body: true, no: cfg.no || [] };
+    return days.map(d => { const l = d.items.map(i => i.slot), legs = l.some(s => LEGS.includes(s)), up = l.some(s => !LEGS.includes(s) && s !== "abs"), seen = new Set(), out = [];
+      const add = s => { const v = choices(s, c).find(x => !seen.has(x.n) && !/harder/.test(x.n)); if (v) { seen.add(v.n); out.push(item(s, v, c, 3)); } };
+      l.forEach(add); (up ? ["chest", "fly", "tri"] : []).concat(legs ? ["press", "ext", "hip"] : [], ["abs", "abs"]).forEach(s => { if (out.length < 5) add(s); });
+      return { title: d.title, items: settle(out, c) }; });
   }
   const written = p => p.days.map(d => ({ t: d.title, x: d.items.map(i => i.range ? [i.id, i.sets, i.range] : [i.id, i.sets]) })), fits = (slot, cfg) => choices(slot, { kit: cfg.kit || kitOf(cfg.eq || ""), gym: !!cfg.gym, no: [] });
   const clean = x => String(x || "").replace(/[^\p{L}' -]/gu, "").trim().slice(0, 20);
@@ -148,5 +172,5 @@
   }
   const HITS = { hip: ["Glutes", "Hamstrings"], split: ["Quads", "Glutes"], press: ["Quads", "Glutes"], rdl: ["Hamstrings", "Glutes"], ohp: ["Shoulders", "Triceps"], rear: ["Shoulders", "Back"], chest: ["Chest", "Triceps"], row: ["Back", "Biceps"], pull: ["Back", "Biceps"], lat: ["Back", "Biceps"] };
   Object.keys(S).forEach(k => { S[k].hits = HITS[k] || [S[k].m]; });
-  root.KAMLIFE_BUILD = { build, exact, written, isPlan, fits, encode, decode, enrich, library: V, slots: S, KIT, GYM, kitOf };
+  root.KAMLIFE_BUILD = { build, exact, home, written, isPlan, fits, encode, decode, enrich, library: V, slots: S, KIT, GYM, kitOf };
 })(typeof window === "undefined" ? globalThis : window);
