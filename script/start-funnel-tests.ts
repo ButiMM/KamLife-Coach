@@ -268,6 +268,12 @@ check("no database change is an empty file, and the links' one is there", readdi
   check(`the three to start with are three different muscles${two.size ? ` (${[...two].slice(0, 3).join("; ")})` : ""}`, two.size === 0);
 }
 
+// 31 Dec: the first line must say how to stand or what to hold. A bent-over fly that says "chest proud", or a band with nobody standing on it, teaches the wrong move.
+{
+  const w: any = {}; new Function("window", readFileSync("client/public/plan/build.js", "utf8"))(w); const L = w.KAMLIFE_BUILD.library, at = (v: string) => L.filter((x: any) => x.v === v).map((x: any) => x.how.join(" ")), need: Record<string, RegExp> = { rearflydb: /Hips back/, rearflybottle: /Hips back/, rearfly: /facing the pad/, floorpress: /On your back/, hammer: /Thumbs UP/, frontsquat: /on your shoulders/, legcurl: /under the seat/, bandpull: /CLOSED door/, pushdownband: /CLOSED door/, bandrow: /around your feet/, curlband: /Stand on the band/, rdlband: /Stand on the band/, lateralband: /Stand on the band/, split: /swap/, splitchair: /swap/, lateralcable: /swap/, kickback: /swap/, lunge: /both legs/ };
+  const bad = Object.keys(need).filter(v => !at(v).length || at(v).some((t: string) => !need[v].test(t))); check(`every set-up is said in words${bad.length ? ` (${bad.join(", ")})` : ""}`, bad.length === 0);
+}
+
 // 31 Dec: the chat makes every client's link until 100 clients. It never guesses, it stops for pregnancy and under 18, and what comes out is what was said.
 {
   const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", careful: [], goal: "Stronger glutes" }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });

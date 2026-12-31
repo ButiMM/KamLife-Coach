@@ -50,6 +50,45 @@
     over: ["Weight behind your head, elbows pointing forward.", "Straighten your arms up.", "Lower slowly until you feel the stretch."]
   };
   const NO = { hip: "Don’t arch your lower back to get higher.", split: "Don’t push off your back foot.", press: "Don’t let your knees cave in.", rdl: "Don’t turn it into a squat. Your knees hardly move.", curl: "Don’t let the weight drop back.", ext: "Don’t swing the weight.", calf: "Don’t bounce.", kick: "Don’t arch your back to kick higher.", chest: "Don’t let your shoulders roll forward.", fly: "Don’t turn it into a press.", row: "Don’t lean back to pull.", pull: "Don’t pull behind your neck.", lat: "Don’t shrug your shoulders.", ohp: "Don’t arch your back.", side: "Too heavy if you have to swing.", rear: "Don’t pull with your neck.", bi: "Don’t swing your body.", tri: "Don’t let your elbows drift.", abs: "Don’t let your lower back lift off the floor." };
+  const TELL = {
+    hipthrust: ["Upper back on the bench, bar across your hips, feet flat.", "Drive through your heels and lift your hips.", "Squeeze HARD for one second, then lower slowly."],
+    hipthrustdb: ["Upper back on the bench, dumbbell on your hips, feet flat.", "Drive through your heels and lift your hips.", "Squeeze HARD for one second, then lower slowly."],
+    split: ["Back foot up, front foot a big step forward.", "Drop straight down until your front thigh is flat.", "Push through your front heel. Finish one leg, then swap."],
+    splitchair: ["Back foot on the chair, front foot a big step forward.", "Drop straight down until your front thigh is flat.", "Push through your front heel. Finish one leg, then swap."],
+    lunge: ["Stand tall, step one foot back.", "Drop your back knee towards the floor.", "Push through your front heel to come up. Do both legs."],
+    lungedb: ["Stand tall, a dumbbell in each hand, step one foot back.", "Drop your back knee towards the floor.", "Push through your front heel to come up. Do both legs."],
+    hack: ["Back flat on the pad, shoulders under the pads, feet a bit forward.", "Sit down slowly until your thighs are flat.", "Drive up through your whole foot. Don’t lock your knees."],
+    cablesquat: ["Low pulley. Hold the handle at your chest, feet shoulder-width.", "Sit down between your knees, chest TALL.", "Push the floor away and stand up."],
+    frontsquat: ["Dumbbells on your shoulders, elbows UP, feet shoulder-width.", "Sit down between your knees, chest TALL.", "Push the floor away and stand up."],
+    rdlcable: ["Low pulley, bar against your thighs, soft knees.", "Push your hips BACK and slide the bar down your legs.", "Stop when your hamstrings are tight. Stand tall and squeeze."],
+    rdlband: ["Stand on the band, hands at your thighs, soft knees.", "Push your hips BACK and let your hands go down your legs.", "Stop when your hamstrings are tight. Stand tall and squeeze."],
+    legcurl: ["Sit back, legs long, pad just above your heels.", "Pull your heels down and back, under the seat.", "Hold one second, then let it back SLOWLY."],
+    lyingcurl: ["Face down, knees just off the edge, pad just above your heels.", "Pull your heels to your bum. Hips stay DOWN.", "Hold one second, then let it back SLOWLY."],
+    legext: ["Back against the seat, pad on your shins, knees in line with the hinge.", "Straighten your legs fully.", "Hold one second, then lower slowly."],
+    calf: ["Balls of your feet on the edge, heels low. Hold on to something.", "Go up as HIGH as you can.", "Hold one second, then sink into the stretch."],
+    kickback: ["Low pulley, cuff on your ankle. Hold the machine, lean forward a little.", "Push your heel back and up.", "Squeeze, then bring it back slowly. Finish one leg, then swap."],
+    floorpress: ["On your back, knees bent, dumbbells above your chest.", "Lower until your elbows touch the floor.", "Push back up until your arms are almost straight."],
+    bandrow: ["Sit tall, legs long, band around your feet.", "Pull to your chest with your elbows OUT.", "Squeeze your shoulder blades, then stretch forward."],
+    bandrowclose: ["Sit tall, legs long, band around your feet.", "Pull to your waist with your elbows TUCKED in.", "Squeeze, then stretch all the way forward."],
+    bandpull: ["Band over the top of a CLOSED door. Pull it once to check it holds.", "Pull down to your upper chest, elbows down.", "Let it up slowly until your arms are long."],
+    pushdownband: ["Band over the top of a CLOSED door. Pull it once to check it holds.", "Elbows pinned. Push down until your arms are straight.", "Come up slowly to 90 degrees."],
+    shoulderpress: ["Back against the pad, handles at ear height, tummy tight.", "Push straight up.", "Lower slowly back to your ears."],
+    upright: ["Low pulley. Stand tall, hands close together on the bar.", "Pull your elbows up to shoulder height.", "Lower slowly."],
+    lateralcable: ["Low pulley. Stand side-on, take the handle in your far hand.", "Lift out to the side, up to shoulder height. Soft elbow.", "Lower slowly. Finish one arm, then swap."],
+    lateralband: ["Stand on the band, one end in each hand.", "Lift out to the side, up to shoulder height.", "Lower slowly. Don’t swing."],
+    rearfly: ["Sit facing the pad, chest against it, arms in front.", "Open your arms wide with soft elbows.", "Come back slowly."],
+    rearflydb: ["Hips back, back flat, dumbbells hanging under your chest.", "Open your arms wide with soft elbows.", "Come back slowly. Your back stays still."],
+    rearflybottle: ["Hips back, back flat, bottles hanging under your chest.", "Open your arms wide with soft elbows.", "Come back slowly. Your back stays still."],
+    pullapart: ["Stand tall, band in front of your chest, arms long.", "Pull it apart until your arms are open wide.", "Come back slowly."],
+    hammer: ["Thumbs UP, elbows pinned to your sides.", "Curl all the way up.", "Lower for a slow count of two."],
+    hammerbottle: ["Thumbs UP, elbows pinned to your sides.", "Curl all the way up.", "Lower for a slow count of two."],
+    curlcable: ["Low pulley, palms up, elbows pinned to your sides.", "Curl all the way up.", "Lower for a slow count of two."],
+    curlband: ["Stand on the band, palms up, elbows pinned to your sides.", "Curl all the way up.", "Lower for a slow count of two."],
+    pushdown: ["High pulley, stand close, elbows pinned to your sides.", "Push down until your arms are straight.", "Come up slowly to 90 degrees."],
+    ropepush: ["High pulley, a rope end in each hand, elbows pinned.", "Push down until your arms are straight.", "Come up slowly to 90 degrees."],
+    ropeover: ["Back to the machine, rope behind your head, one foot forward.", "Elbows point forward. Straighten your arms up.", "Lower slowly until you feel the stretch."],
+    pulldown: ["Pad tight on your thighs, grip just wider than your shoulders.", "Pull to your upper chest, elbows down.", "Let it up slowly until your arms are long."]
+  };
   const V = [
     ["hip", "g", "Hip thrust", "hipthrust"], ["hip", "d", "Dumbbell hip thrust", "hipthrustdb"], ["hip", "m", "Cable pull-through", "pullthrough", ["Back to the pulley, cable between your legs.", "Push your hips back until your hamstrings stretch.", "Drive your hips forward and squeeze HARD."]], ["hip", "n", "Single-leg glute bridge", "bridge", ["On your back, one foot flat, other leg up.", "Drive through your heel and lift your hips.", "Squeeze for one second. Do both sides."]],
     ["split", "g", "Bulgarian split squat", "split"], ["split", "d", "Dumbbell split squat", "split"], ["split", "n", "Chair split squat", "splitchair"], ["split", "d", "Step-up", "stepup", ["Whole foot on the step.", "Push through that heel and stand all the way up.", "Step down slowly. Finish one side first."]],
@@ -85,7 +124,7 @@
     ["calf", "mdbn", "Calf raise on the floor", "calffloor", ["Stand tall, feet under your hips.", "Go up as HIGH as you can.", "Hold TWO seconds, then down slowly."], 1], ["lat", "d", "Dumbbell row, elbows tucked", "bentrowclose", ["Hips back, back flat, palms facing each other.", "Pull to your waist with your elbows TUCKED in.", "Squeeze, then lower slowly."], 1], ["pull", "gm", "Lat pulldown, close grip", "pulldownclose", ["Hands close, palms facing you.", "Pull to your upper chest, elbows down.", "Let it up slowly until your arms are long."], 1], ["pull", "n", "Backpack pullover", "pulloverbag", ["On your back, bag over your chest, hands on its sides.", "Lower it behind your head, arms almost straight.", "Pull back over your chest."], 1],
     ["ohp", "d", "Dumbbell upright row", "uprightdb", ["Dumbbells against your thighs, palms facing you.", "Pull your elbows up to shoulder height.", "Lower slowly."], 1], ["ohp", "n", "Backpack upright row", "uprightbag", ["Both hands on the top handle.", "Pull your elbows up to shoulder height.", "Lower slowly."], 1], ["ohp", "d", "Dumbbell front raise", "frontraise", H.front, 1], ["ohp", "n", "Front raise with 2L bottles", "frontbottle", H.front, 1],
     ["bi", "gd", "Hammer curl across your body", "crosshammer", ["Thumbs up, elbows pinned.", "Curl one arm across to your other shoulder.", "Lower for a slow count of two, then swap."], 1], ["bi", "gm", "Cable curl, palms down", "curlrev", ["Palms facing DOWN, go lighter.", "Elbows PINNED. Curl all the way up.", "Lower for a slow count of two."], 1], ["press", "n", "Backpack sumo squat", "sumobag", ["Feet wide, toes out, bag between your legs.", "Drop straight down, knees over your toes.", "Push the floor away and squeeze at the top."], 1]
-  ].map(([s, e, n, v, how, spare]) => ({ s, e, n, v, how: how || H[s], spare }));
+  ].map(([s, e, n, v, how, spare]) => ({ s, e, n, v, how: TELL[v] || how || H[s], spare }));
   const FULL = "Full body", UP = "Upper body", LOW = "Lower body";
   const T = {
     f3: [[FULL, "hip split curl chest row side bi"], [FULL, "rdl ext calf pull ohp tri bi"], [FULL, "press kick calf fly lat rear tri"]],
