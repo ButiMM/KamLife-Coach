@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 /**
  * The /start page counter stores only whitelisted values. Anything else (free text, an answer,
  * a health-derived outcome, an oversized body) is dropped, so no personal data can reach the table.
@@ -255,6 +256,17 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
   for (const k of Object.keys(w.KAMLIFE_PROGRAMMES)) for (const d of app.fromProgramme(k).days) for (const i of d.items) { need(i.man, i.name); for (const a of i.alts) need(a.man, a.name); }
   const served = ["programmes.js", "build.js", "app.js", "train.js", "index.html"].map(f => readFileSync("client/public/plan/" + f, "utf8")).join("");
   check(`every exercise is shown in the KamLife gym for women and men, and no page links to YouTube${missing.size ? ` (missing: ${[...missing].slice(0, 4).join("; ")})` : ""}`, missing.size === 0 && !/youtu|ytimg/i.test(served));
+}
+
+// 31 Dec: 0029 was saved as an empty file, so every new link would have failed on the live site while all checks were green.
+check("no database change is an empty file, and the links' one is there", readdirSync("migrations").filter(f => f.endsWith(".sql")).every(f => readFileSync("migrations/" + f, "utf8").trim().length > 10) && /ADD COLUMN IF NOT EXISTS about JSONB/.test(readFileSync("migrations/0029_link_about.sql", "utf8")));
+
+// 31 Dec: the chat makes every client's link until 100 clients. It never guesses, it stops for pregnancy and under 18, and what comes out is what was said.
+{
+  const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", careful: [] }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });
+  const [code, about] = String(good.link).split("#c=")[1].split("~"), days = B.exact(B.decode("#" + code), JSON.parse(Buffer.from(about, "base64url").toString()).plan).days;
+  check("the chat's link holds what Kam said", days[0].items.some((m: any) => m.name === "Lying leg curl") && days[1].items.some((m: any) => m.name === "Lat pulldown" && m.sets === 4) && days.every((d: any) => d.items.every((m: any) => m.man !== "hack")));
+  check("the chat asks instead of guessing, and stops when it must", !!make({ ...base, days: undefined }).ask && !!make({ ...base, missing: ["the blue machine"] }).ask && !!make({ ...base, careful: undefined }).ask && !!make({ ...base, careful: ["pregnant"] }).stop && !!make({ ...base, age: 16 }).stop && !!make({ ...base, where: "home", has: ["bands"], change: [{ day: 1, add: "Leg press" }] }).ask);
 }
 
 // 30 Dec (founder): "There are chairs in gyms and houses in gyms." A gym client only gets gym moves, a home client only home moves, and every picture of a move is drawn in that room.
