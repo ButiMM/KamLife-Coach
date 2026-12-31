@@ -297,7 +297,7 @@ export const newLinkCode = (): string => Array.from(crypto.randomBytes(10), (b) 
 export function cleanAbout(x: any): Record<string, unknown> | null {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
   const t = (v: any, n: number) => String(typeof v === "string" ? v : "").replace(/[<>\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n), steps = Math.round(Number(x.steps) || 0);
-  const o: Record<string, unknown> = { line: t(x.line, 110), steps: steps >= 2000 && steps <= 25000 ? steps : 0, deal: (Array.isArray(x.deal) ? x.deal : []).map((d: any) => t(d, 120)).filter(Boolean).slice(0, 5), ...(x.home === true ? { home: true } : {}) };
+  const o: Record<string, unknown> = { line: t(x.line, 110), steps: steps >= 2000 && steps <= 25000 ? steps : 0, deal: (Array.isArray(x.deal) ? x.deal : []).map((d: any) => t(d, 120)).filter(Boolean).slice(0, 5), ...(x.home === true ? { home: true } : {}), ...(t(x.goal, 90) ? { goal: t(x.goal, 90) } : {}), ...(t(x.focus, 60) ? { focus: t(x.focus, 60) } : {}), ...(/^20\d\d-\d\d-\d\d$/.test(x.start) ? { start: x.start } : {}) };
   const plan = (Array.isArray(x.plan) ? x.plan : []).slice(0, 6).map((d: any) => ({ t: t(d?.t, 32) || "Full body", x: (Array.isArray(d?.x) ? d.x : []).slice(0, 12).filter((m: any) => Array.isArray(m) && Number.isInteger(m[0]) && m[0] >= 0 && m[0] < 300).map((m: any) => [m[0], Math.min(6, Math.max(1, Math.round(Number(m[1])) || 3)), ...(/^\d{1,2}–\d{1,2}$/.test(m[2]) ? [m[2]] : [])]) })).filter((d: any) => d.x.length);
   if (plan.length) o.plan = plan;
   return o;

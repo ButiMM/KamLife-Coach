@@ -28,7 +28,7 @@
     const key2 = el("ul", "plate-key");
     [["var(--veg)", "Half the plate veg"], ["var(--ember)", "A palm of protein"], ["var(--maize)", "A fist of carbs"]].forEach(([col, t]) => { const li = el("li"); const i = el("i"); i.style.background = col; li.append(i, el("span", "", t)); key2.append(li); });
     sec.append(key2);
-    sec.append(el("p", "plate-week", days ? `This week: ${days} sessions, in order, with a 30 min walk after each 🚶` : "Move every day: a 30 min walk counts 🚶"));
+    sec.append(el("p", "plate-week", days ? `This week: ${days} sessions, start with the next one, with a 30 min walk after each 🚶` : "Move every day: a 30 min walk counts 🚶"));
     box.append(sec);
     dock = el("nav", "dock"); dock.setAttribute("aria-label", "Your page");
     ((window.KAMLIFE_YEARS || {})[c] ? [["M3 10v4M6 6v12M18 6v12M21 10v4M6 12h12", "Week", "year"], ["M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z", "Eat", "fuel"], ["M8 5l11 7-11 7z", "Train", "programme"], ["M5 4h14v17H5zM5 9h14M9 2v4M15 2v4", "2027", "road"], ["M4 5h16v11H10l-5 4v-4H4z", "Ask", "ask"]] : [["M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z", "Today", "today"], ["M4 5h16v11H10l-5 4v-4H4z", "Ask", "ask"], f ? ["M5 8h14l-1.5 12h-11zM9 8a3 3 0 0 1 6 0", "Food", "f-food"] : null, ["M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12", "Training", "programme"]]).filter(Boolean).forEach(([ic, t, id]) => {
