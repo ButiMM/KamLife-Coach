@@ -35,8 +35,8 @@ export class Body {
   pose(o) {
     const J = this.J, P = this.P, k = this.scale, i = this.i, q = J.joints.map(() => new T.Quaternion()), W = {}, len = p => inP(p).multiplyScalar(1 / k);
     const T0 = o.T || 0, T1 = o.C ?? T0, N = o.neck ?? T1, base = o.q ? inQ(o.q) : new T.Quaternion(), pitch = d => base.clone().multiply(new T.Quaternion().setFromAxisAngle(v(1, 0, 0), d * Math.PI / 180));
-    const set = (n, w, parent) => { W[n] = w; q[i(n)].copy(inv(W[parent] || new T.Quaternion()).multiply(w)); };
-    set("pelvis", pitch(T0), "root"); let par = "pelvis"; [1, 2, 3, 4, 5].forEach(n => { const b = "spine_0" + n; set(b, pitch(lerp(T0, T1, n / 5)), par); par = b; }); ["neck_01", "neck_02", "head"].forEach((b, n) => { set(b, pitch(lerp(T1, N, (n + 1) / 3)), par); par = b; });
+    const turn = (a, x) => new T.Quaternion().setFromAxisAngle(v(0, 1, 0), (a || 0) * x * Math.PI / 180), set = (n, w, parent) => { W[n] = w; q[i(n)].copy(inv(W[parent] || new T.Quaternion()).multiply(w)); };
+    set("pelvis", pitch(T0), "root"); let par = "pelvis"; [1, 2, 3, 4, 5].forEach(n => { const b = "spine_0" + n; set(b, turn(o.tw, n / 5).multiply(pitch(lerp(T0, T1, n / 5))), par); par = b; }); ["neck_01", "neck_02", "head"].forEach((b, n) => { set(b, turn(o.tw, 1 - (n + 1) / 3).multiply(pitch(lerp(T1, N, (n + 1) / 3))), par); par = b; });
     const hip = len(o.hip), rootT = sub(hip, add(P.pelvis, at(W.pelvis, sub(this.hipMid, P.pelvis))));
     const H = {}, S = [["L", "_l", 1], ["R", "_r", -1]];
     for (const [s, e, x] of S) {

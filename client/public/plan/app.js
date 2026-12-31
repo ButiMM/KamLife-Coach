@@ -41,16 +41,18 @@ function fromProgramme(key) {
         const it = B.enrich(parts[0].trim(), +(/^\d/.exec(sets) || [3])[0], key);
         if (it) { it.reps = sets.replace(" x ", " of "); items.push(it); }
       });
+      const used = items.map(x => x.man); items.forEach(x => { x.alts = x.alts.filter(a => !used.includes(a.man)).slice(0, 3); });
       return { title: dayName(d.title), items, walk };
     })
   };
 }
 function fromBuild(hash, now) {
   const B = window.KAMLIFE_BUILD, cfg = B && (builds(hash) || B.decode(hash)); if (!cfg) return null;
-  const p = B.build(cfg, now || new Date()), walk = p.gym ? "30 min incline walk on the treadmill" : "30 min walk, outside or on your treadmill";
+  let mine = null; try { const id = window.KLWHO ? KLWHO.id() : "", k = id ? "kl-about-" + id : "kl-see-" + hash; mine = (JSON.parse(localStorage.getItem(k)) || {}).plan; } catch (e) {}
+  const p = B.isPlan(mine) ? B.exact(cfg, mine) : B.build(cfg, now || new Date()), walk = p.gym ? "30 min incline walk on the treadmill" : "30 min walk, outside or on your treadmill";
   return { id: builds(hash) ? hash : hash.replace(/^#/, "").split("-").slice(0, 2).join("-"), sex: p.sex, name: p.name, place: p.place,
     rules: ["Effort: The last 2 reps must be HARD, but clean form on every rep.", "Heavier: All sets hit 12 with good form? Add weight next session.", "Rest: 90 seconds between sets.", "Swap: Machine taken, or you don't have it? Do ANY version of the same move. Same sets, never skip it 👌", "Cardio: " + walk[0].toUpperCase() + walk.slice(1) + " after every session. It counts in your steps."],
-    days: p.days.map(d => ({ title: d.title, walk, items: d.items.map(i => ({ ...i, reps: i.sets + " sets of 10–12" + (/split|lunge|one-arm|single-leg|kickback|step-up|cable lateral/i.test(i.name) ? " each side" : "") })) })) };
+    days: p.days.map(d => ({ title: d.title, walk, items: d.items.map(i => ({ ...i, reps: i.sets + " sets of " + (i.range || "10–12") + (/split|lunge|one-arm|single-leg|kickback|step-up|cable lateral/i.test(i.name) ? " each side" : "") })) })) };
 }
 function render(now) {
   const out = document.getElementById("programme"), lead = document.getElementById("lead"), picked = document.getElementById("picked"); out.textContent = ""; picked.hidden = true;

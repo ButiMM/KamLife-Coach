@@ -293,6 +293,15 @@ export function cleanKeep(b: any): { data: any; report: string; first: boolean }
 export const isMadeLink = (code: string): boolean => /^[a-z0-9]{10}$/.test(code);
 export const newLinkCode = (): string => Array.from(crypto.randomBytes(10), (b) => "0123456789abcdefghijkmnpqrstuvwx"[b % 32]).join("");
 /** The programme part of a link, "p-<choices>-<Name>", as the page writes it. */
+/** What Kam says to this client on their link, as he checked it. Never what they do for a living (founder, 30 Dec). Private: it is only sent to someone with her key, or to him. */
+export function cleanAbout(x: any): Record<string, unknown> | null {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  const t = (v: any, n: number) => String(typeof v === "string" ? v : "").replace(/[<>\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n), steps = Math.round(Number(x.steps) || 0);
+  const o: Record<string, unknown> = { line: t(x.line, 110), steps: steps >= 2000 && steps <= 25000 ? steps : 0, deal: (Array.isArray(x.deal) ? x.deal : []).map((d: any) => t(d, 120)).filter(Boolean).slice(0, 5), ...(x.home === true ? { home: true } : {}), ...(t(x.goal, 90) ? { goal: t(x.goal, 90) } : {}), ...(t(x.focus, 60) ? { focus: t(x.focus, 60) } : {}), ...(/^20\d\d-\d\d-\d\d$/.test(x.start) ? { start: x.start } : {}) };
+  const plan = (Array.isArray(x.plan) ? x.plan : []).slice(0, 6).map((d: any) => ({ t: t(d?.t, 32) || "Full body", x: (Array.isArray(d?.x) ? d.x : []).slice(0, 12).filter((m: any) => Array.isArray(m) && Number.isInteger(m[0]) && m[0] >= 0 && m[0] < 300).map((m: any) => [m[0], Math.min(6, Math.max(1, Math.round(Number(m[1])) || 3)), ...(/^\d{1,2}–\d{1,2}$/.test(m[2]) ? [m[2]] : [])]) })).filter((d: any) => d.x.length);
+  if (plan.length) o.plan = plan;
+  return o;
+}
 export function cleanCfg(x: any): { cfg: string; name: string } | null {
   const m = typeof x === "string" ? /^p-[0-9a-z]{6,90}(?:-([^.#?\s]{1,120}))?$/.exec(x) : null;
   if (!m) return null;
@@ -318,6 +327,7 @@ const SHAPE: Record<string, (v: any, names: string[]) => any> = {
   focus: (v) => (["g", "b", "a", ""].includes(v) ? v : null),
   kit: (v) => many(v, KIT), miss: (v) => many(v, MISS), care: (v) => many(v, CARE),
   avoid: (v, names) => many(v, names),
+  steps: (v) => (Number(v) >= 2000 && Number(v) <= 25000 ? Math.round(Number(v) / 500) * 500 : null),
 };
 function many(v: any, ok: string[]): string[] | null {
   const l = Array.isArray(v) ? [...new Set(v.filter((x) => ok.includes(x)))] : [];
@@ -339,7 +349,8 @@ Reply with JSON only. Each field is {"v": value, "line": the number of the line 
 - focus: "g" glutes or legs, "b" back or shoulders, "a" arms, "" all of it.
 - care: list of "knee", "back" (lower back), "shoulder", "other" another injury, "cond" blood pressure, diabetes or another condition, "stop" pregnant, had a baby recently, heart condition or recent surgery, "minor" the client is under 18, "none" only if they say they have no injuries or conditions. Only about the client, not about family or friends.
 - avoid: moves the client or Kam says to leave out, using ONLY these exact names: ${moves.join("; ")}.
-- agreed: up to 8 of {"text": "short plain sentence", "line": n}: things Kam and the client agreed that matter for training (start date, training days, steps, budget, walking, what to work on). Not payments, not small talk.`;
+- steps: the daily step target Kam gave them, as a number.
+- agreed: up to 8 of {"text": "short plain sentence", "line": n}: things Kam and the client agreed that matter for training (start date, training days, steps, budget, walking, what to work on). Not payments, not small talk, nothing about their health, nothing about their job or workplace.`;
   return ask;
 }
 

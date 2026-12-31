@@ -1,4 +1,4 @@
-import * as T from "three"; import { Kit, seat, v, rx, ry, rz, arc, at, lerp, D, L2, X, two, both, mid, flat, sh } from "./parts.js"; import { legpress } from "./press.js"; import { HOME } from "./home.js"; import { MORE, setHip } from "./moves3.js";
+import * as T from "three"; import { Kit, seat, v, rx, ry, rz, arc, at, lerp, D, L2, X, two, both, mid, flat, sh } from "./parts.js"; import { legpress } from "./press.js"; import { HOME } from "./home.js"; import { MORE, setHip } from "./moves3.js"; import { MORE2 } from "./moves4.js";
 const G = { pro: v(-1, 0, 0), sup: v(1, 0, 0), neu: v(0, -1, 0), up: v(0, 0, 1) };
 const stand = (b, T0 = 2, w = 0.12, y = 0) => ({ hip: v(0, y, b.leg - 0.014), T: T0, neck: 0, feet: flat(w) });
 const sit = (T0 = -6, y = 0.1, z = 0.5, fy = -0.33, w = 0.17) => ({ hip: v(0, y, z), T: T0, neck: T0 * 0.3, feet: flat(w, fy) });
@@ -57,4 +57,8 @@ for (const id of ["rowwide", "rowclose"]) { const wide = id === "rowwide"; MOVES
     const t = k.tower(-1.12, 0.78), b = k.part(k => { if (wide) { k.tube(v(-0.3, 0, 0), v(0.3, 0, 0), 0.0145, "steel"); [-1, 1].forEach(x => { k.tube(v(x * 0.24, 0, 0), v(x * 0.46, 0, 0), 0.0172, "rubber"); k.add(new T.CylinderGeometry(0.02, 0.02, 0.012, 24), "orange", v(x * 0.46, 0, 0), rz(90)); }); k.box(0.02, 0.07, 0.012, "steel", v(0, -0.035, 0), null, 0.004); } else [-1, 1].forEach(x => { k.add(new T.CapsuleGeometry(0.0165, 0.1, 6, 22), "rubber", v(x * 0.042, 0, 0), rx(90)); [-1, 1].forEach(z => { k.tube(v(x * 0.042, 0, z * 0.062), v(0, -0.1, 0), 0.006, "steel"); k.add(new T.CylinderGeometry(0.02, 0.02, 0.01, 24), "orange", v(x * 0.042, 0, z * 0.06), rx(90)); }); }); }); return { t, b }; },
   after(k, o, H) { const m = mid(H); k.b.to(m); k.t.pull(m.add(v(0, wide ? -0.07 : -0.1, 0))); } }; }
 
-setHip(MOVES.hipthrust); Object.assign(MOVES, HOME, MORE);
+setHip(MOVES.hipthrust); Object.assign(MOVES, HOME, MORE, MORE2);
+
+// where the weights of a home multi-gym stand for each move: x, y, turned, what the move draws itself (t = the arm over the top, a = the press arms, b = the bench stands aside)
+for (const [ids, u] of [["legcurl legext", [0, 0.86, 0, ""]], ["chestpress", [0, 0.94, 0, "a"]], ["pecdeck", [0, 0.86, 0, "a"]], ["rearfly", [0, -0.82, 180, "a"]], ["benchpress", [0, 1.37, 0, "a"]], ["lyingcurl", [0, 1.189, 0, ""]], ["rowwide rowclose", [0, -1.31, 180, ""]], ["pulldown pulldownclose", [0, -0.95, 180, "t"]], ["lateralcable", [-0.97, -0.13, 90, "b"]], ["curlcable curlrev", [0, -1.04, 180, "b"]], ["pushdown", [0, -0.87, 180, "b"]], ["kickback", [0, -0.99, 180, "b"]], ["cablesquat", [0, -1.07, 180, "b"]], ["rowfloor", [0, -1.21, 180, "b"]], ["pullthrough ropeover", [0, 1.24, 0, "b"]], ["rdlcable ropecurl", [0, -1.14, 180, "b"]], ["upright", [0, -0.97, 180, "b"]], ["facepull", [0, -1.34, 180, "b"]], ["ropepush", [0, -0.91, 180, "b"]], ["straightarm", [0, -1.24, 180, "b"]]]) ids.split(" ").forEach(i => { MOVES[i].unit = u; });
+["bandpull", "pushdownband"].forEach(i => { if (MOVES[i]) MOVES[i].door = 1; });

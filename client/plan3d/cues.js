@@ -1,3 +1,4 @@
+import { more2 } from "./cues4.js";
 import { more } from "./cues3.js";
 import { CUES2 } from "./cues2.js";
 // what a client sees and reads on each move. Words are Kam's: short, one word in CAPS
@@ -44,4 +45,4 @@ export const CUES = {
 CUES.legpress = { name: "Leg press", dose: lo, kg: "5", first: "slow", go: "Push", heat: { quads: 1, itb: .82, glutes: .75, adductors: .22, hamstrings: .22, calves: .1 }, hot: thighs, view: [134, 17, 4.2, 0, 0, .765], feel: ["Easy. Knees over your toes, not in.", "Warm. You feel your thighs and glutes.", "It BURNS now. Still slow on the way down.", "HARD. Push the floor away. These two count."],
   steps: [["Bum and back DOWN", "Your lower back stays on the pad, the whole time.", [0, .4, .66], 96, 9, 2.45, .1], ["Feet shoulder width", "Middle of the plate, toes slightly out.", [0, -.16, .92], 170, 36, 2.5, .25], ["Push through your heels", "If your heels lift, put your feet higher.", [0, -.12, .92], 116, 7, 1.7, .3], ["Don’t lock your knees", "Stop just before your legs are straight.", [0, .02, .74], 100, 13, 2.35, 0]], tap: { quads: "The main muscle. This is where it must BURN.", glutes: "They work hardest at the bottom. Go down slowly.", hamstrings: "They only help here.", adductors: "They help keep your knees out.", calves: "They hold your feet still. Heels DOWN.", abs: "Keep it tight, the whole set.", back: "FLAT on the pad. It never lifts." } };
 Object.assign(CUES, CUES2);
-Object.assign(CUES, more(CUES));
+Object.assign(CUES, more(CUES)); Object.assign(CUES, more2(CUES));
