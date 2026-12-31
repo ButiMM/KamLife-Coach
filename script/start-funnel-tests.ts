@@ -623,6 +623,15 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   check("new clients see R250 until 31 December and R350 (R900 for 90 days) from 1 January, on the start and pay pages", priceOn("2026-12-31T23:59:00+02:00") === "250 R700" && priceOn("2027-01-01T00:01:00+02:00") === "350 R900" && /if\(NEW_YEAR\)\{[\s\S]*"R350"[\s\S]*R900 for your first 90 days[\s\S]*You keep R250 a month/.test(payJs) && payHtml.includes("You still pay R250 a month.") && !/R450|R1,200/.test(startJs + payJs + payHtml));
 }
 
+// 31 Dec: everybody's link was made one at a time. One page now holds up to ten clients, and one tap makes them all.
+{
+  const { make, together } = createRequire(import.meta.url)("./make-link.cjs"), one = (name: string, phone?: string) => make({ name, sex: "f", days: 3, where: "gym", careful: [], goal: "", weight: null, phone });
+  const l = Array.from({ length: 12 }, (_, i) => one("Client" + "abcdefghijkl"[i], i ? undefined : "082 123 4567")), pages: string[] = together(l), page = readFileSync("client/public/plan/new/new.js", "utf8"), shape = new RegExp(/b = \/(\^#b=.*?\$)\//.exec(page)![1]);
+  const back = pages.flatMap(u => u.slice(u.indexOf("#b=") + 3).split("."));
+  check("clients made together come back as pages of ten, each one the same as their own link", pages.length === 2 && pages.every(u => shape.test(u.slice(u.indexOf("#")))) && back.length === 12 && back.every((b, i) => b.split(":")[0] === l[i].link.split("#c=")[1]) && back[0].endsWith(":27821234567"));
+  check("a phone number that is not right is asked about, not sent to a stranger", !!one("Lerato", "0821").ask);
+}
+
 // 27 Dec: three moves were listed as moving clips before their files were there, so those moves would have stayed still.
 {
   const list = JSON.parse(readFileSync("client/public/plan/gym/clips.js", "utf8").replace(/^[^{]*/, "").replace(/;?\s*$/, "")) as Record<string, string[]>;
