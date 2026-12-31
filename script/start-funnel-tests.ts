@@ -261,6 +261,13 @@ check("a Channel tap is counted", parseFunnelEvent({ step: "channel", outcome: "
 // 31 Dec: 0029 was saved as an empty file, so every new link would have failed on the live site while all checks were green.
 check("no database change is an empty file, and the links' one is there", readdirSync("migrations").filter(f => f.endsWith(".sql")).every(f => readFileSync("migrations/" + f, "utf8").trim().length > 10) && /ADD COLUMN IF NOT EXISTS about JSONB/.test(readFileSync("migrations/0029_link_about.sql", "utf8")));
 
+// 31 Dec: "Start with these 3" gave two back rows. The three must be three different muscles, in every programme.
+{
+  const w: any = {}; new Function("window", readFileSync("client/public/plan/build.js", "utf8"))(w); const B = w.KAMLIFE_BUILD, src = /const first3 = (l => \{.*?\n?.*?return l\.filter\(x => out\.includes\(x\)\); \});/.exec(readFileSync("client/public/plan/t/t.js", "utf8")), first3 = new Function("return " + (src ? src[1] : "null"))(), two = new Set<string>();
+  for (const eq of ["g", "m", "md", "d", "b", ""]) for (const sex of ["f", "m"]) for (const days of [2, 3, 4]) for (const focus of ["", "g", "b", "a"]) for (const d of B.build({ sex, days, eq, focus, keep: true }).days) { const t = first3(d.items); if (t.length !== 3 || new Set(t.map((i: any) => i.muscle)).size < Math.min(3, new Set(d.items.map((i: any) => i.muscle)).size)) two.add(eq + sex + days + " " + t.map((i: any) => i.name)); }
+  check(`the three to start with are three different muscles${two.size ? ` (${[...two].slice(0, 3).join("; ")})` : ""}`, two.size === 0);
+}
+
 // 31 Dec: the chat makes every client's link until 100 clients. It never guesses, it stops for pregnancy and under 18, and what comes out is what was said.
 {
   const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", careful: [], goal: "Stronger glutes" }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });

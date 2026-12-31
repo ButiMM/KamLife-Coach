@@ -137,3 +137,4 @@ button,label,a,summary{touch-action:manipulation;-webkit-user-select:none;user-s
 @media(max-height:760px){.mv1 .vid.v3,.mv1 .vid.two1{height:calc(100svh - 286px);min-height:300px}.mv1 .ls1{display:none}.mh1{top:calc(84px + var(--t))}.mh1 .kc{display:none}.mh1 .kgn input{font-size:42px;height:44px}.mh1 .kg button{width:42px;height:42px}}
 
 .hd:has(+.hi1){min-height:min(80vw,330px)}.hi1 .b1{margin-bottom:22px;padding-bottom:0}
+.seg.s4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.s4 button{padding-left:4px;padding-right:4px;white-space:nowrap}.kam1 p{text-wrap:pretty}
