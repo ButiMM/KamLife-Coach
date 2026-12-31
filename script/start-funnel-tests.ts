@@ -274,12 +274,30 @@ check("no database change is an empty file, and the links' one is there", readdi
   const bad = Object.keys(need).filter(v => !at(v).length || at(v).some((t: string) => !need[v].test(t))); check(`every set-up is said in words${bad.length ? ` (${bad.join(", ")})` : ""}`, bad.length === 0);
 }
 
+// 31 Dec: start weight and goal. The server keeps two sensible numbers or nothing, and the phone still has the weight after it is closed.
+{
+  const { cleanAbout } = await import("../server/workout-viewer"), kg = (k: unknown) => (cleanAbout({ line: "", kg: k }) as any)?.kg, t = readFileSync("client/public/plan/t/t.js", "utf8");
+  check("start weight and goal are kept, nonsense is not", JSON.stringify(kg([84, 72.04])) === "[84,72]" && !kg([84]) && !kg([8, 72]) && !kg(["<b>", 72]) && !kg(undefined));
+  check("their own weight is still there when they open the link again", /wt: Array\.isArray\(x\.wt\)/.test(t) && /wt: x\.wt \|\| \[\]/.test(t) && /x\.wt = by\(/.test(readFileSync("client/public/plan/t/keep.js", "utf8")));
+}
+// 31 Dec: "the music must not turn off". Nothing may open the speaker until they ask for sound.
+{
+  const k = readFileSync("client/public/plan/t/k3/k3.js", "utf8"), t = readFileSync("client/public/plan/t/t.js", "utf8");
+  check("the training page is silent, so their music keeps playing", (k.match(/webkitAudioContext/g) || []).length === 1 && /if\(!Kh\)\{ki&&ki\.suspend\(\);return\}try/.test(k) && !/[,\s]Kh=!0/.test(k) && /sound = X\.sound === true/.test(t) && !/<audio|new Audio|"video"\).*autoplay/.test(t));
+}
+// 31 Dec: the row of other machines looked like a list to do. They stay behind one button, and every move says why.
+{
+  const t = readFileSync("client/public/plan/t/t.js", "utf8"), w: any = {}; new Function("window", readFileSync("client/public/plan/build.js", "utf8"))(w);
+  const why = /const WHY = (\{.*?\});/.exec(t), W = why ? new Function("return " + why[1])() : {}, miss = [...new Set(w.KAMLIFE_BUILD.library.map((v: any) => v.s))].filter((s: any) => !W[s]);
+  check(`every move says why${miss.length ? ` (${miss.join(", ")})` : ""}`, miss.length === 0); check("the swaps are closed until they tap", /let open = false/.test(t) && /g\.hidden = !open/.test(t));
+}
+
 // 31 Dec: the chat makes every client's link until 100 clients. It never guesses, it stops for pregnancy and under 18, and what comes out is what was said.
 {
-  const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", careful: [], goal: "Stronger glutes" }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });
+  const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", careful: [], goal: "Stronger glutes", weight: [84, 72] }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });
   const [code, about] = String(good.link).split("#c=")[1].split("~"), days = B.exact(B.decode("#" + code), JSON.parse(Buffer.from(about, "base64url").toString()).plan).days;
   check("the chat's link holds what Kam said", days[0].items.some((m: any) => m.name === "Lying leg curl") && days[1].items.some((m: any) => m.name === "Lat pulldown" && m.sets === 4) && days.every((d: any) => d.items.every((m: any) => m.man !== "hack")));
-  check("the chat asks instead of guessing, and stops when it must", !!make({ ...base, days: undefined }).ask && !!make({ ...base, goal: undefined }).ask && !!make({ ...base, missing: ["the blue machine"] }).ask && !!make({ ...base, careful: undefined }).ask && !!make({ ...base, careful: ["pregnant"] }).stop && !!make({ ...base, age: 16 }).stop && !!make({ ...base, where: "home", has: ["bands"], change: [{ day: 1, add: "Leg press" }] }).ask);
+  check("the chat asks instead of guessing, and stops when it must", !!make({ ...base, days: undefined }).ask && !!make({ ...base, goal: undefined }).ask && !!make({ ...base, weight: undefined }).ask && !!make({ ...base, weight: [84, 40] }).ask && !make({ ...base, weight: null }).ask && !!make({ ...base, missing: ["the blue machine"] }).ask && !!make({ ...base, careful: undefined }).ask && !!make({ ...base, careful: ["pregnant"] }).stop && !!make({ ...base, age: 16 }).stop && !!make({ ...base, where: "home", has: ["bands"], change: [{ day: 1, add: "Leg press" }] }).ask);
 }
 
 // 30 Dec (founder): "There are chairs in gyms and houses in gyms." A gym client only gets gym moves, a home client only home moves, and every picture of a move is drawn in that room.

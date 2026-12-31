@@ -1,9 +1,9 @@
 // The chat uses this to turn what Kam says about clients into check links. Run it from the repo folder:
 //   node script/make-link.cjs clients.json
 // It never guesses: a word it does not know, or an answer that is missing, comes back as a question and no link is made.
-// [{ "name": "Lerato", "sex": "f", "days": 3, "where": "gym", "missing": ["hack squat"], "focus": "glutes", "goal": "Stronger glutes and a waist you see", "careful": ["knee"], "steps": 8000,
+// [{ "name": "Lerato", "sex": "f", "days": 3, "where": "gym", "missing": ["hack squat"], "focus": "glutes", "goal": "Stronger glutes and a waist you see", "careful": ["knee"], "weight": [84, 72], "steps": 8000,
 //    "leave": ["Reverse lunge"], "change": [{ "day": 1, "out": "Leg curl", "in": "Lying leg curl" }, { "day": 2, "move": "Lat pulldown", "sets": 4, "reps": "6–10" }, { "day": 1, "add": "Crunch", "sets": 2 }],
-//    "line": "Three days. Glutes first.", "deal": ["Saturday can move to Sunday"], "start": "2027-01-04" }]   // goal "" = he does not want one. focusWords = his own words for the focus
+//    "line": "Three days. Glutes first.", "deal": ["Saturday can move to Sunday"], "start": "2027-01-04" }]   // weight: [now, goal] in kg, null = they do not want to see it. goal "" = he does not want one. focusWords = his own words for the focus
 // At home: "where": "home", "has": ["multi-gym", "dumbbells", "bench", "bands", "step", "barbell"] or "has": []. "missing" also works for a home multi-gym.
 const fs = require("fs"), path = require("path"), at = f => fs.readFileSync(path.join(__dirname, "../client/public/plan", f), "utf8");
 (0, eval)(at("build.js")); const B = globalThis.KAMLIFE_BUILD, NOW = new Date(2027, 0, 4), MULTI = ["lc", "le", "cp", "pd", "pl", "sr", "cb"];
@@ -17,7 +17,7 @@ function make(c) {
   const ask = [], who = c.name || "Someone", word = (l, map, what) => [].concat(l || []).map(x => { const k = map[low(x)]; if (k === undefined) ask.push(`I don’t know "${x}" (${what})`); return k; }).filter(x => x !== undefined);
   if (STOP.test([].concat(c.careful || [], c.stop || []).join(" ")) || (c.age && c.age < 18)) return { who, stop: "Talk to them first. No link until their doctor, or their parent, says yes." };
   if (!/^[\p{L}' -]{1,20}$/u.test(c.name || "")) ask.push("First name?"); if (!["f", "m"].includes(c.sex)) ask.push("Woman or man?"); if (!["gym", "home"].includes(c.where)) ask.push("Gym or home?"); if (![2, 3, 4].includes(c.days)) ask.push("2, 3 or 4 days a week?");
-  if (c.where === "home" && !Array.isArray(c.has)) ask.push("What do they have at home?"); if (!Array.isArray(c.careful)) ask.push("Any injuries?"); if (typeof c.goal !== "string") ask.push("What are you two going for in the next 3 months?");
+  if (c.where === "home" && !Array.isArray(c.has)) ask.push("What do they have at home?"); if (!Array.isArray(c.careful)) ask.push("Any injuries?"); if (typeof c.goal !== "string") ask.push("What are you two going for in the next 3 months?"); const W = c.weight; if (W === undefined) ask.push("What do they weigh now, and what is the goal weight?"); else if (W !== null && !(Array.isArray(W) && W.length === 2 && W.every(n => n >= 40 && n <= 250))) ask.push("Say both weights in kg: now and the goal"); else if (W && W[1] < W[0] * .7) ask.push("That goal weight is a lot to lose. Is it right?");
   const gym = c.where === "gym", miss = word(c.missing, KIT, "missing machine"), has = [].concat(c.has || []), multi = has.some(x => /multi|trojan/i.test(x)), own = word(has.filter(x => !/multi|trojan/i.test(x)), KIT, "equipment");
   const kit = (gym ? B.GYM.slice() : [...new Set([...(multi ? MULTI : []), ...own])]).filter(k => !miss.includes(k)), focus = word(c.focus || "", FOCUS, "focus")[0] || "", flags = [...new Set(word(c.careful, CARE, "injury"))].join("");
   const no = [].concat(c.leave || []).flatMap(n => { const l = named(n); if (!l.length) ask.push(`No move is called "${n}"`); return l; });
@@ -30,7 +30,7 @@ function make(c) {
     if (e.in) d.x[i][0] = ids(e.in)[0]; else if (e.add) d.x.push([ids(e.add)[0], e.sets || 3]); else if (e.out) d.x.splice(i, 1);
     const m = e.add ? d.x[d.x.length - 1] : d.x[i]; if (m && !(e.out && !e.in)) { if (e.sets) m[1] = e.sets; if (e.reps) m[2] = String(e.reps).replace("-", "–"); } said.push(`day ${e.day}: ` + (e.add ? "added " + e.add : e.in ? e.out + " is now " + e.in : e.move ? e.move + (e.sets ? ", " + e.sets + " sets" : "") + (e.reps ? " of " + e.reps : "") : e.out + " is out")); }
   if (ask.length) return { who, ask };
-  const about = { line: c.line || "", steps: c.steps || 0, deal: c.deal || [], goal: c.goal || "", ...(c.focusWords ? { focus: c.focusWords } : {}), ...(c.start ? { start: c.start } : {}), ...(said.length ? { plan } : {}) }, code = B.encode(cfg), p = said.length ? B.exact(cfg, plan) : B.build(cfg, NOW), back = B.decode(code), wrong = [];
+  const about = { line: c.line || "", steps: c.steps || 0, deal: c.deal || [], goal: c.goal || "", ...(c.weight ? { kg: c.weight } : {}), ...(c.focusWords ? { focus: c.focusWords } : {}), ...(c.start ? { start: c.start } : {}), ...(said.length ? { plan } : {}) }, code = B.encode(cfg), p = said.length ? B.exact(cfg, plan) : B.build(cfg, NOW), back = B.decode(code), wrong = [];
   if (JSON.stringify([back.sex, back.days, back.focus, back.gym, back.kit, back.no, back.name]) !== JSON.stringify([cfg.sex, cfg.days, focus, gym, B.KIT.map(k => k[0]).filter(k => kit.includes(k)), no, c.name.trim()])) wrong.push("the link does not hold the same answers");
   if (p.days.length !== c.days || p.days.some(d => d.items.length < 4)) wrong.push("a day is too short"); if (p.days.some(d => d.items.some(m => no.includes(m.id)))) wrong.push("a move they left out is in it"); if (wrong.length) return { who, ask: wrong.map(w => "Stopped: " + w) };
   const joint = [...new Set(p.days.flatMap(d => d.items.filter(m => [...flags].some(f => WATCH[f] && WATCH[f][1].split(" ").includes(m.man))).map(m => m.name)))];
