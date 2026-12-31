@@ -175,7 +175,7 @@
   }
 
   function run(i) { at = i; way = alt(items()[i]); halt(); live = true; awake(true); move(); }
-  const gear = m => "/plan/t/g/" + (GEAR[m] || (MACH.includes(m) ? (lounge(m) ? "h/" : "") + m : plan.sex + "/" + m)) + ".webp", loadOf = m => BODY.includes(m) ? "" : DISC.includes(m) || BARS.includes(m) ? "disc" : MACH.includes(m) || GEAR[m] ? "stack" : "rack", DBS = [1, 2, 3, 4, 5, 6, 8, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5, 35, 40, 45, 50];
+  const gear = m => GEAR[m] || MACH.includes(m) ? "/plan/t/g/" + (GEAR[m] || (lounge(m) ? "h/" : "") + m) + ".webp" : src(m, true) + ".webp", loadOf = m => BODY.includes(m) ? "" : DISC.includes(m) || BARS.includes(m) ? "disc" : MACH.includes(m) || GEAR[m] ? "stack" : "rack", DBS = [1, 2, 3, 4, 5, 6, 8, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5, 35, 40, 45, 50];
   const chalk = n => { const NS = "http://www.w3.org/2000/svg", g = document.createElementNS(NS, "svg"); g.setAttribute("viewBox", "0 0 40 20"); g.setAttribute("aria-hidden", "true"); for (let i = 0; i < n; i++) { const p = document.createElementNS(NS, "path"), x = 4 + i * 8; p.setAttribute("d", i === 4 ? "M0 15L34 5" : "M" + (x + i % 2) + " 3.5Q" + (x - .8) + " 10 " + (x + 1 - i % 3 * .5) + " 16.5"); g.append(p); } return g; };
   function rack(rk, v, set) {
     const m = v.man, w = X.kg[m] || {}, k = w.k || 0, kind = loadOf(m), H = rk.offsetHeight || 260, im = (c, f) => { const i = el("img", c); i.src = "/plan/t/g/" + f + ".webp"; i.alt = ""; return i; }; rk.textContent = ""; rk.className = "rk " + kind; rk.mv = null; if (!kind) return;
