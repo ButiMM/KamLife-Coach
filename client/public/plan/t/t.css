@@ -194,3 +194,4 @@ details .kg+.alt{margin:12px 0 18px}
 .f9s .k3:before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:32%;background:linear-gradient(#0a0908d9,#0a09088c 45%,#0a090800);pointer-events:none}@media(min-width:760px){.f9s .k3:before{inset:0;height:auto;background:linear-gradient(90deg,#0a0908d0,#0a090866 20%,#0a090800 36%)}.mv9 .bar1 .pg{max-width:230px}}
 @media(min-width:760px){.mv9.swo .gr{background:none}.mv9 .gl button{background:#1a1614e6}}
 .mv9.swo .k3.fill .k3u{display:none}
+@media(min-width:760px){.mv9 .k3a{bottom:calc(var(--dh,120px) + 44px)}.mv9~.dock1 .rst{font-size:17px;white-space:nowrap}}
