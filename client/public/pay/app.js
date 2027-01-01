@@ -25,11 +25,11 @@ for (const [label,value] of BANK_ROWS) {
 const JAN = Date.now()<Date.parse("2027-02-01T00:00:00+02:00");
 const NEW_YEAR = Date.now()>=Date.parse("2027-01-01T00:00:00+02:00");
 if(NEW_YEAR){
- document.getElementById("monthPrice").textContent="R350";
+ document.getElementById("monthPrice").textContent=JAN?"R250":"R350";
  document.getElementById("keepPrice").hidden=false;
  document.getElementById("cardNew").hidden=false;
  const offer=document.getElementById("payOffer"),best=document.createElement("p"),lead=document.createElement("strong"),keep=document.createElement("p");
- lead.textContent=`Best value: ${JAN?"R700":"R900"} for your first 90 days.`;best.append(lead,JAN?" That’s 3 months for the price of 2, if you join by 31 January.":" That’s 3 months in one payment, and R150 less than paying monthly.");
+ lead.textContent=`Best value: ${JAN?"R700":"R900"} for your first 90 days.`;best.append(lead,JAN?" That’s 3 months in one payment, if you join by 31 January.":" That’s 3 months in one payment, and R150 less than paying monthly.");
  keep.textContent="Joined by 31 December 2026? You keep R250 a month, or R700 for 90 days.";
  offer.replaceChildren(best,keep);
 }
