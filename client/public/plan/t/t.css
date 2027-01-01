@@ -195,3 +195,6 @@ details .kg+.alt{margin:12px 0 18px}
 @media(min-width:760px){.mv9.swo .gr{background:none}.mv9 .gl button{background:#1a1614e6}}
 .mv9.swo .k3.fill .k3u{display:none}
 @media(min-width:760px){.mv9 .k3a{bottom:calc(var(--dh,120px) + 44px)}.mv9~.dock1 .rst{font-size:17px;white-space:nowrap}}
+@media(max-height:700px){.mv9 .rk .sm1{display:none}}
+.mv9 .rk.disc>p{width:fit-content;max-width:none;white-space:nowrap;margin:0 0 6px;padding:7px 12px 8px;border-radius:12px;background:#15110fe6}
+@media(max-height:700px) and (max-width:759px){.mv9.go3 .k3.fill .k3r{font-size:68px}.mv9.go3 .k3.fill .k3f{font-size:20px;margin-top:4px}.mv9.go3 .k3f b{display:none}}
