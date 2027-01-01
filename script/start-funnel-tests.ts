@@ -601,7 +601,7 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   const priceOn = (iso: string) => new Function("Date", startJs.slice(startJs.indexOf("const JAN ="), startJs.indexOf("let spotsOpen")) + "return PRICE+' '+PRICE90;")({ now: () => Date.parse(iso), parse: Date.parse });
   const payJs = readFileSync("client/public/pay/app.js", "utf8");
   const dayOn = (iso: string) => new Function(startJs.match(/const startDay = .*;/)![0] + "return startDay")()(Date.parse(iso));
-  check("new clients see R700 for 90 days or R250 a month until 31 January, then R900 or R350; clients from 2026 keep R250", priceOn("2027-01-31T23:59:00+02:00") === "250 R700" && priceOn("2027-02-01T00:01:00+02:00") === "350 R900" && /if\(NEW_YEAR\)\{[\s\S]*JAN\?"R250":"R350"[\s\S]*JAN\?"R700":"R900"[\s\S]*You keep R250 a month/.test(payJs) && payHtml.includes("You still pay R250 a month.") && !/R450|R1,200/.test(startJs + payJs + payHtml));
+  check("new clients see R700 for 90 days or R250 a month until 31 January, then R900 or R350; clients from 2026 keep R250", priceOn("2027-01-31T23:59:00+02:00") === "250 R700" && priceOn("2027-02-01T00:01:00+02:00") === "350 R900" && /if\(!JAN\)\{[\s\S]*"R350"[\s\S]*R900 for your first 90 days[\s\S]*You keep R250 a month/.test(payJs) && /id="monthPrice">R250</.test(payHtml) && !/pay R350/.test(payHtml) && payHtml.includes("You still pay R250 a month.") && !/R450|R1,200/.test(startJs + payJs + payHtml));
   check("the 90-Day Progression says Monday 4 January, then always the next Monday", dayOn("2027-01-01T09:00:00+02:00") === "4 January" && dayOn("2027-01-04T20:00:00+02:00") === "4 January" && dayOn("2027-01-05T00:30:00+02:00") === "11 January" && dayOn("2027-01-31T12:00:00+02:00") === "1 February");
 }
 
