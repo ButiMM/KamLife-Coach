@@ -20,7 +20,6 @@
     const k = B.kits[key]; if (B.kit !== k) { if (B.kit) B.kit.mesh.removeFromParent(); B.kit = k; B.group.add(k.mesh); B.geo.index.array.set(k.body.a); B.geo.index.needsUpdate = true; B.geo.setDrawRange(0, k.body.n); } return k;
   }
   const flat = (I, hb) => { const a = new I.constructor(I.length); let n = 0; const h = i => hb[i >> 3] >> (i & 7) & 1; for (let t = 0; t < I.length; t += 3) if (!(h(I[t]) && h(I[t + 1]) && h(I[t + 2]))) { a[n++] = I[t]; a[n++] = I[t + 1]; a[n++] = I[t + 2]; } return { a, n }; };
-  // photo: their own widths and depths from the newest photos, as a part of their height: bust, waist, hips (width, depth), thighs (width), and stomach (depth). The body and the clothes are brought to those numbers, and every month keeps the same build
   const LIMB = /^(upper_arm|forearm|radius|hand|index|thumb|little|ring_0|middle_0|biceps|triceps|coracobr)/;
   function limb(B, g) { if (g.limb) return g.limb; const I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, hit = B.mesh.skeleton.bones.map(b => LIMB.test(b.name)), n = I.length / 4, o = new Float32Array(n); for (let i = 0; i < n; i++) { let a = 0, t = 0; for (let k = 0; k < 4; k++) { const w = W[i * 4 + k]; t += w; if (hit[I[i * 4 + k]]) a += w; } o[i] = t ? a / t : 0; } return g.limb = o; }
   function cutOf(B, ph, pos, cp) {
