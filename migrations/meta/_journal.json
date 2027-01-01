@@ -211,6 +211,13 @@
       "when": 1798630000000,
       "tag": "0029_link_about",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798810000000,
+      "tag": "0030_link_lock",
+      "breakpoints": true
     }
   ]
 }

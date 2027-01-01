@@ -10,7 +10,7 @@ import express, { type Express, type Request, type Response } from "express";
 import { db } from "../db";
 import { users } from "../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, askGate, askSystem, cleanKeep, chatText, cleanCfg, cleanAbout, cleanRead, isMadeLink, linkKey, newLinkCode, okCoachToken, okLinkKey, readPrompt, type ChatLine, type LogRow, type AskTurn } from "../workout-viewer";
+import { verifyWorkoutToken, buildViewerCards, renderWorkoutViewerHtml, codesFromClientsJs, weekSummary, cleanPhotoRead, askGate, askSystem, cleanKeep, chatText, cleanCfg, cleanAbout, cleanRead, isMadeLink, linkKey, newLinkCode, okCoachToken, okLinkKey, readPrompt, type ChatLine, type LogRow, type AskTurn, isPin, pinSign, okPin, MAX_TRIES } from "../workout-viewer";
 import { COACH_K_SYSTEM } from "../coach-prompt";
 import { isCrisisMessage, crisisReply } from "../crisis-reply";
 import { detectEscalation } from "../safety-detection";
@@ -211,9 +211,23 @@ export function registerLinkKeepRoutes(app: Express): void {
   app.get("/api/my/:code/keep", run(async (req, res) => {
     const code = mine(req, res); if (!code) return;
     const x = rows(await db.execute(sql`UPDATE link_keep SET opened_at = COALESCE(opened_at, NOW()) WHERE code = ${code} RETURNING data, cfg, state, about, agreed_at, updated_at`))[0];
-    if (!x) return res.json({ kept: false });
+    if (!x) return res.json({ kept: false, ...(isMadeLink(code) ? { state: "off" } : {}) });
     if (x.state === "off") return res.json({ kept: false, state: "off" });
     res.json({ kept: !!x.agreed_at, state: x.state, cfg: x.cfg, about: x.about, ...(x.agreed_at ? { data: x.data, at: x.updated_at } : {}) });
+  }));
+
+  // A new phone: the last 4 digits once, then it gets its key. Counted before it is checked, so nobody guesses in parallel.
+  app.post("/api/my/:code/open", run(async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    const code = String(req.params.code), pin = req.body?.pin; if (!isMadeLink(code) || !isPin(pin)) return res.status(400).json({ error: "pin" });
+    const x = rows(await db.execute(sql`UPDATE link_keep SET tries = tries + 1, wait_until = CASE WHEN (tries + 1) % 5 = 0 THEN NOW() + INTERVAL '1 hour' ELSE NULL END
+      WHERE code = ${code} AND pin <> '' AND tries < ${MAX_TRIES} AND (wait_until IS NULL OR wait_until < NOW()) RETURNING pin`))[0];
+    if (!x) { const y = rows(await db.execute(sql`SELECT pin, tries FROM link_keep WHERE code = ${code}`))[0]; return !y || !y.pin ? res.status(404).json({ error: "gone" }) : res.status(429).json({ error: y.tries >= MAX_TRIES ? "locked" : "wait" }); }
+    if (!okPin(code, pin, x.pin)) return res.status(403).json({ error: "pin" });
+    const k = rows(await db.execute(sql`UPDATE link_keep SET tries = 0, wait_until = NULL, phones = phones + CASE WHEN state = 'off' THEN 0 ELSE 1 END, opened_at = COALESCE(opened_at, NOW()) WHERE code = ${code} RETURNING cfg, name, about, state`))[0];
+    if (!k) return res.status(404).json({ error: "gone" });
+    if (k.state === "off") return res.json({ state: "off" });
+    res.json({ key: linkKey(code), cfg: k.cfg, about: k.about });
   }));
 
   app.post("/api/my/:code/keep", run(async (req, res) => {
@@ -244,8 +258,8 @@ export function registerLinkKeepRoutes(app: Express): void {
 
   app.get("/api/coach-keep", run(async (req, res) => {
     if (!coach(req, res)) return;
-    const l = rows(await db.execute(sql`SELECT code, report, name, cfg, state, about, made_at, opened_at, agreed_at, updated_at, data->'x'->'log' AS log, data->'x'->'kg' AS kg FROM link_keep ORDER BY updated_at`));
-    res.json({ clients: l.map((x) => ({ code: x.code, r: x.report, at: x.updated_at, ...(x.cfg ? { key: linkKey(x.code), name: x.name, cfg: x.cfg, state: x.state, about: x.about, made: x.made_at, opened: x.opened_at, agreed: x.agreed_at, log: x.log, kg: x.kg } : {}) })) });
+    const l = rows(await db.execute(sql`SELECT code, report, name, cfg, state, about, pin, tries, phones, made_at, opened_at, agreed_at, updated_at, data->'x'->'log' AS log, data->'x'->'kg' AS kg FROM link_keep ORDER BY updated_at`));
+    res.json({ clients: l.map((x) => ({ code: x.code, r: x.report, at: x.updated_at, ...(x.cfg ? { key: linkKey(x.code), name: x.name, cfg: x.cfg, state: x.state, lock: !!x.pin, stuck: x.tries >= MAX_TRIES, phones: x.phones, about: x.about, made: x.made_at, opened: x.opened_at, agreed: x.agreed_at, log: x.log, kg: x.kg } : {}) })) });
   }));
 
   // Make a link ("new"), or change, pause or remove one.
@@ -254,13 +268,16 @@ export function registerLinkKeepRoutes(app: Express): void {
     const made = req.params.code === "new", code = made ? newLinkCode() : String(req.params.code), b = req.body ?? {}, cfg = cleanCfg(b.cfg), about = JSON.stringify(cleanAbout(b.about) ?? {});
     if (made) {
       if (!cfg) return res.status(400).json({ error: "body" });
-      await db.execute(sql`INSERT INTO link_keep (code, name, cfg, about) VALUES (${code}, ${cfg.name}, ${cfg.cfg}, ${about}::jsonb)`);
+      if (!isPin(b.pin)) return res.status(400).json({ error: "pin" });
+      await db.execute(sql`INSERT INTO link_keep (code, name, cfg, about, pin) VALUES (${code}, ${cfg.name}, ${cfg.cfg}, ${about}::jsonb, ${pinSign(code, b.pin)})`);
       return res.json({ code, key: linkKey(code) });
     }
     if (!isMadeLink(code)) return res.status(400).json({ error: "body" });
     const r = b.remove === true ? await db.execute(sql`DELETE FROM link_keep WHERE code = ${code} RETURNING code`)
       : cfg ? await db.execute(sql`UPDATE link_keep SET cfg = ${cfg.cfg}, name = ${cfg.name}, about = CASE WHEN ${!!b.about} THEN ${about}::jsonb ELSE about END WHERE code = ${code} RETURNING code`)
-      : b.state === "on" || b.state === "off" ? await db.execute(sql`UPDATE link_keep SET state = ${b.state} WHERE code = ${code} RETURNING code`) : null;
+      : b.state === "on" || b.state === "off" ? await db.execute(sql`UPDATE link_keep SET state = ${b.state} WHERE code = ${code} RETURNING code`)
+      : isPin(b.pin) ? await db.execute(sql`UPDATE link_keep SET pin = ${pinSign(code, b.pin)}, tries = 0, wait_until = NULL WHERE code = ${code} RETURNING code`)
+      : b.unlock === true ? await db.execute(sql`UPDATE link_keep SET tries = 0, wait_until = NULL WHERE code = ${code} RETURNING code`) : null;
     if (!r) return res.status(400).json({ error: "body" });
     if (!rows(r).length) return res.status(404).json({ error: "gone" });
     res.json({ ok: true, key: linkKey(code) });

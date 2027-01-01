@@ -270,6 +270,12 @@ const same = (a: string, b: string) => a.length === b.length && crypto.timingSaf
 export const linkKey = (code: string): string | null => (tokenSecret() ? sign("link-keep:" + code) : null);
 export const okLinkKey = (code: string, key: string): boolean => { const k = linkKey(code); return !!k && same(k, key); };
 
+/** The lock: the last 4 digits of their number, kept only as a signature. Five wrong tries close it for an hour, twenty until Kam opens it. */
+export const isPin = (x: any): x is string => typeof x === "string" && /^\d{4}$/.test(x);
+export const pinSign = (code: string, pin: string): string => sign("link-pin:" + code + ":" + pin);
+export const okPin = (code: string, pin: any, kept: string): boolean => isPin(pin) && !!kept && same(pinSign(code, pin), kept);
+export const MAX_TRIES = 20;
+
 export const COACH_DAYS = 60;
 export function coachToken(now = Date.now()): string | null {
   if (!tokenSecret()) return null;
