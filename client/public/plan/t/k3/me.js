@@ -1,9 +1,9 @@
 "use strict";
 (function () {
   const mix = (a, b, x) => a + (b - a) * x, cl = x => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-  const V = { "fat-f": "4539c0cd", "fat-m": "39d41e60", "wear-fy": "de23324a", "wear-fm": "aa4027cd", "wear-fo": "ee8e672e", "wear-my": "374ade10", "wear-mm": "0d2175c6", "wear-mo": "7f787f76" };
+  const V = { "fat-f": "a42c6175", "fat-m": "b7b588b0", "wear-fy": "911fc409", "wear-fm": "dac95dbd", "wear-fo": "a167fca1", "wear-my": "10d4d26a", "wear-mm": "98f940ab", "wear-mo": "262fb8b1" };
   let age = "m", on = null;
-  const LOOK = { mm: [[.115, .112, .072], [.115, .112, .072]], ym: [[.46, .44, .40], [.055, .055, .058]], y: [[.50, .43, .35], [.50, .43, .35]], m: [[.17, .088, .062], [.17, .088, .062]], o: [[.27, .22, .17], [.045, .042, .042]] }, DARK = { y: 1, o: 1 };
+  const LOOK = { mm: [[.13, .127, .082], [.05, .05, .053]], om: [[.34, .32, .28], [.05, .05, .053]], ym: [[.46, .44, .40], [.055, .055, .058]], y: [[.50, .43, .35], [.50, .43, .35]], m: [[.17, .088, .062], [.17, .088, .062]], o: [[.27, .22, .17], [.045, .042, .042]] }, DARK = { y: 1, o: 1 };
   const got = {}, file = name => got[name] = got[name] || new Promise((ok, no) => { const x = document.createElement("script"); x.src = window.KL3D.dir + name + ".js?v=" + (V[name] || 0); x.onload = () => { const w = KLWEAR[name.replace("wear-", "").replace("fat-", "fat")]; ok({ ...w.m, b: w.b }); }; x.onerror = () => { delete got[name]; no(new Error(name)); }; document.head.append(x); });
   const unpack = async p => { const u = Uint8Array.from(atob(p.b), c => c.charCodeAt(0)), b = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()); let o = 0;
     return { raw: n => b.subarray(o, o += n), d8(n, w, k) { const r = k ? new Float32Array(n * w) : new Uint8Array(n * w); for (let c = 0; c < w; c++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + b[o++]) & 255; r[i * w + c] = k ? (a > 127 ? a - 256 : a) / 127 * k : a; } } return r; }, d16(n, w) { const r = new Uint16Array(n * w); for (let c = 0; c < w; c++) { let a = 0; for (let i = 0; i < n; i++) { const z = b[o + i] << 8 | b[o + n + i]; a = (a + (z & 1 ? -((z + 1) >> 1) : z >> 1)) & 65535; r[i * w + c] = a; } o += 2 * n; } return r; } }; };

@@ -21,8 +21,8 @@ def js(path,name,meta,raw):
 def neck(p):
     # a mannequin's throat and collar are smooth, not hollow
     Q=p['Q'];O=p['O'];y=Q[:,1];sh=p['sh'];w=np.clip(O['neck']+O['body']*sm(sh-.05,sh-.01,y)*sm(.13,.06,np.abs(Q[:,0])),0,1)*sm(sh+.13,sh+.085,y);w=np.clip(soft(w[:,None],p['G'],8,1.),0,1);S=Q.copy();A=Q.copy()
-    for _ in range(3):
-        S=soft(A,p['G'],45,1.);N=unit(soft(normals(S,p['X']),p['G'],10,1.));up=np.clip(((S-A)*N).sum(1)+.0012,0,.03)[:,None];A=A+N*soft(up,p['G'],5,1.)*w
+    for _ in range(9):
+        S=soft(A,p['G'],60,1.);N=unit(soft(normals(S,p['X']),p['G'],10,1.));up=np.clip(((S-A)*N).sum(1)+.0008,0,.03)[:,None];A=A+N*soft(up,p['G'],5,1.)*w
     A=A+w*(soft(A,p['G'],8,1.)-A)*.8;p['calm']=A;k=p['key'];n2=normals(A,p['X']);p['Nn']=unit(p['Nn']*(1-w[k])+n2[k]*w[k])
 def bodyfile(s,p):
     k=p['key'];O=p['O'];mask=soft(np.clip(1-O.get('head',0)-O.get('hand',0)-O.get('foot',0)*1.-.4*O.get('neck',0),0,1)[:,None],p['G'],12,1.)

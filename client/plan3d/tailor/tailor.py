@@ -90,7 +90,7 @@ def garment(p,kind,spec,under=None):
         al=field(Q,N,lo,dim,.028,sel);res=None
         for x in(1,-1):
             a=sel&(Q[:,0]*x>-.002);hs=field(Q,N,lo,dim,0,a)
-            s=gaussian_filter(hs,sg)-spec['off']-spec.get('loose',0)*sm(yc+.13,yc-.12,ys);res=s if res is None else smin(res,s,.006)
+            s=gaussian_filter(hs,sg)-spec['off']-spec.get('loose',0)*sm(yc+.13,yc-.12,ys);s=np.where(ys<yc-.004,np.maximum(s,.0016-xs*x),s);res=s if res is None else smin(res,s,.004)
         m=sm(yc-.006,yc+.035,ys);al=gaussian_filter(al,sg)-spec['off']-spec.get('loose',0)*sm(yc+.13,yc-.12,ys);sd=np.where(m>0,np.minimum(res,al+.05*(1-m)),res)
     sd=gaussian_filter(sd,.65);V,T,_,_=marching_cubes(sd,0,spacing=(H,)*3);V=V+lo;T=T.astype(int)
     l=np.arange(len(V));V,T=weld(V,T);G=graph(T,len(V));V=V+0;V=.4*V+.6*soft(V,G,3,.5)
