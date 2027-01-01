@@ -34,9 +34,8 @@ check("the start page no longer says billing is on the 1st", !startJs.includes("
 // 27 Dec (founder): 330 of 396 visitors left before the first tap, so the first question now sits on the first screen, on real clients and not mannequins.
 {
   const hero = startJs.slice(startJs.indexOf('<section class="hero v-hero"'), startJs.indexOf("</section>", startJs.indexOf('<section class="hero v-hero"')));
-  check("the first screen starts with one tap, Woman or Man, under Start on WhatsApp; every other start button opens question 1", /<b>Start on WhatsApp<\/b>/.test(hero) && hero.includes("${whoBtns()}") && !hero.includes("/body/") && /for\(const id of \["begin2","begin3","begin4"\]\)\{const b=document\.getElementById\(id\);if\(b\)b\.onclick=\(\)=>visit\("who"\);\}/.test(startJs) && (startJs.match(/startBtn\("begin\d","Start on WhatsApp"/g) || []).length === 3);
+  check("the first screen starts with one tap, Woman or Man, under Start here; every other start button opens question 1", /<b>Start here, on WhatsApp<\/b>/.test(hero) && hero.includes("${whoBtns()}") && !hero.includes("/body/") && /for\(const id of \["begin1","begin2","begin3","begin4"\]\)\{const b=document\.getElementById\(id\);if\(b\)b\.onclick=\(\)=>visit\("who"\);\}/.test(startJs) && (startJs.match(/startBtn\("begin\d","Start here"/g) || []).length === 4);
 }
-check("R250 is kept for everyone who joins by 31 December (founder, 22 Nov); R350 is for new clients from January (28 Dec, was R450)", startJs.includes("Join by 31 December to keep R250") && payHtml.includes("Join by 31 December to keep R250") && !startJs.includes("30 November") && !payHtml.includes("30 November"));
 check("nobody reaches WhatsApp without saying who they are (22 Nov: 16 of 140 test paths arrived without name or place)", startJs.includes('link.addEventListener("click",e=>{if(!youReady()){e.preventDefault();return;}') && startJs.includes("youHtml(a)+"));
 check("the payment link shares and loads from kamlife.co.za only, so it never looks like a scam (27 Dec)", !payHtml.includes("railway.app") && payHtml.includes('property="og:url" content="https://www.kamlife.co.za/pay"') && !payHtml.includes("fonts.googleapis"));
 check("the pay page says what happens after paying, and that another bank can take a day or two", ["What happens next", "I send you your programme.", "You send me your first meal.", "a working day or two"].every(x => payHtml.includes(x)));
@@ -612,15 +611,16 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
   const served = walk("client/public").filter(f => /\.(js|html|css)$/.test(f) && !f.includes("/plan/t/pose/")); // pose/ is Google's MediaPipe, unchanged
   const noted = served.filter(f => { const s = readFileSync(f, "utf8"); return /^\s*\/\//m.test(s) || /\/\*[\s\S]*?\*\//.test(s) || /<!--/.test(s); });
-  check("the start page says R250 is locked for life if you join by 31 December, on the button, the price and the questions (18 Dec: price moved off the first screen)", startJs.includes("Join by 31 December and R250 is locked for life.") && startJs.includes("Join by 31 Dec, keep R250 for life") && startJs.includes("Join by 31 December to keep R250 a month, locked for life") && /const LOCK = Date\.now\(\)<Date\.parse\("2027-01-01T00:00:00\+02:00"\)/.test(startJs));
   check(`no builder comments in the served website files${noted.length ? ` (found in: ${noted.join(", ")})` : ""}`, served.length > 0 && noted.length === 0);
 }
 
 // 23 Dec: the deadline text ended on 1 January but both pages went on offering new clients R250.
 {
-  const priceOn = (iso: string) => new Function("Date", startJs.slice(startJs.indexOf("const LOCK ="), startJs.indexOf("let spotsOpen")) + "return PRICE+' '+PRICE90;")({ now: () => Date.parse(iso), parse: Date.parse });
+  const priceOn = (iso: string) => new Function("Date", startJs.slice(startJs.indexOf("const JAN ="), startJs.indexOf("let spotsOpen")) + "return PRICE+' '+PRICE90;")({ now: () => Date.parse(iso), parse: Date.parse });
   const payJs = readFileSync("client/public/pay/app.js", "utf8");
-  check("new clients see R250 until 31 December and R350 (R900 for 90 days) from 1 January, on the start and pay pages", priceOn("2026-12-31T23:59:00+02:00") === "250 R700" && priceOn("2027-01-01T00:01:00+02:00") === "350 R900" && /if\(NEW_YEAR\)\{[\s\S]*"R350"[\s\S]*R900 for your first 90 days[\s\S]*You keep R250 a month/.test(payJs) && payHtml.includes("You still pay R250 a month.") && !/R450|R1,200/.test(startJs + payJs + payHtml));
+  const dayOn = (iso: string) => new Function(startJs.match(/const startDay = .*;/)![0] + "return startDay")()(Date.parse(iso));
+  check("new clients see R700 for 90 days until 31 January, then R900; R350 a month; clients from 2026 keep R250", priceOn("2027-01-31T23:59:00+02:00") === "350 R700" && priceOn("2027-02-01T00:01:00+02:00") === "350 R900" && /if\(NEW_YEAR\)\{[\s\S]*"R350"[\s\S]*JAN\?"R700":"R900"[\s\S]*You keep R250 a month/.test(payJs) && payHtml.includes("You still pay R250 a month.") && !/R450|R1,200/.test(startJs + payJs + payHtml));
+  check("the 90-Day Progression says Monday 4 January, then always the next Monday", dayOn("2027-01-01T09:00:00+02:00") === "4 January" && dayOn("2027-01-04T20:00:00+02:00") === "4 January" && dayOn("2027-01-05T00:30:00+02:00") === "11 January" && dayOn("2027-01-31T12:00:00+02:00") === "1 February");
 }
 
 // 31 Dec: everybody's link was made one at a time. One page now holds up to ten clients, and one tap makes them all.
