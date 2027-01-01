@@ -205,3 +205,4 @@ details .kg+.alt{margin:12px 0 18px}
 .mv9 .bar1 .nv9 button{display:grid;place-items:center}.mv9 .bar1 .nv9 button:not(.nof){padding:0 0 5px}
 .mv9 .vid:after{content:"";position:absolute;z-index:1;inset:0 0 auto;height:calc(var(--mh,150px) + 46px);background:linear-gradient(#0a0908f2 55%,#0a090800);pointer-events:none}.mv9 .mh1,.mv9 .rk,.mv9 .k3u{z-index:2}
 .mv9.swd .k3.fill .k3u{display:none}.mv9.swd.go3 .k3.fill .k3u{display:block}.mv9.go3 .gr{display:none}
+.mv9 .mh1 .kc b{display:block;font-size:21px;line-height:1.2;font-weight:720;color:#fff;letter-spacing:-.015em;margin-bottom:2px}
