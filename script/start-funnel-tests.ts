@@ -293,8 +293,10 @@ check("no database change is an empty file, and the links' one is there", readdi
 
 // 31 Dec: the chat makes every client's link until 100 clients. It never guesses, it stops for pregnancy and under 18, and what comes out is what was said.
 {
-  const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", careful: [], goal: "Stronger glutes", weight: [84, 72], height: 160 }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });
+  const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", history: "on and off", careful: [], goal: "Stronger glutes", weight: [84, 72], height: 160 }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });
   const [code, about] = String(good.link).split("#c=")[1].split("~"), days = B.exact(B.decode("#" + code), JSON.parse(Buffer.from(about, "base64url").toString()).plan).days;
+  const held = (c: object) => JSON.parse(Buffer.from(String(make({ ...base, ...c }).link).split("~")[1], "base64url").toString());
+  check("training history and real lifts from the chat reach the link, and nobody new or injured is pushed", !!make({ ...base, history: undefined }).ask && held({ history: "training now", push: true, lifts: { "Hip thrust": 60 } }).lifts.hipthrust === 60 && held({ history: "new" }).level === 0 && !!make({ ...base, push: true }).ask && !!make({ ...base, history: "training now", push: true, careful: ["knee"] }).ask);
   check("the chat's link holds what Kam said", days[0].items.some((m: any) => m.name === "Lying leg curl") && days[1].items.some((m: any) => m.name === "Lat pulldown" && m.sets === 4) && days.every((d: any) => d.items.every((m: any) => m.man !== "hack")));
   check("the chat asks instead of guessing, and stops when it must", !!make({ ...base, days: undefined }).ask && !!make({ ...base, goal: undefined }).ask && !!make({ ...base, weight: undefined }).ask && !!make({ ...base, weight: [84, 40] }).ask && !make({ ...base, weight: null }).ask && !!make({ ...base, missing: ["the blue machine"] }).ask && !!make({ ...base, careful: undefined }).ask && !!make({ ...base, careful: ["pregnant"] }).stop && !!make({ ...base, age: 16 }).stop && !!make({ ...base, where: "home", has: ["bands"], change: [{ day: 1, add: "Leg press" }] }).ask);
 }
@@ -625,7 +627,7 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
 
 // 31 Dec: everybody's link was made one at a time. One page now holds up to ten clients, and one tap makes them all.
 {
-  const { make, together } = createRequire(import.meta.url)("./make-link.cjs"), one = (name: string, phone?: string) => make({ name, sex: "f", days: 3, where: "gym", careful: [], goal: "", weight: null, phone });
+  const { make, together } = createRequire(import.meta.url)("./make-link.cjs"), one = (name: string, phone?: string) => make({ name, sex: "f", days: 3, where: "gym", history: "new", careful: [], goal: "", weight: null, phone });
   const l = Array.from({ length: 12 }, (_, i) => one("Client" + "abcdefghijkl"[i], i ? undefined : "082 123 4567")), pages: string[] = together(l), page = readFileSync("client/public/plan/new/new.js", "utf8"), shape = new RegExp(/b = \/(\^#b=.*?\$)\//.exec(page)![1]);
   const back = pages.flatMap(u => u.slice(u.indexOf("#b=") + 3).split("."));
   check("clients made together come back as pages of ten, each one the same as their own link", pages.length === 2 && pages.every(u => shape.test(u.slice(u.indexOf("#")))) && back.length === 12 && back.every((b, i) => b.split(":")[0] === l[i].link.split("#c=")[1]) && back[0].endsWith(":27821234567"));
