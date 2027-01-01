@@ -90,7 +90,7 @@ def garment(p,kind,spec,under=None):
         al=field(Q,N,lo,dim,.028,sel);res=None
         for x in(1,-1):
             a=sel&(Q[:,0]*x>-.002);hs=field(Q,N,lo,dim,0,a)
-            s=gaussian_filter(hs,sg)-spec['off']-spec.get('loose',0)*sm(yc+.13,yc-.12,ys);s=np.where(ys<yc-.004,np.maximum(s,.0016-xs*x),s);res=s if res is None else smin(res,s,.004)
+            s=gaussian_filter(hs,sg)-spec['off']-spec.get('loose',0)*sm(yc+.13,yc-.12,ys);s=np.where(ys<yc-.004,np.maximum(s,.0062-xs*x),s);res=s if res is None else smin(res,s,.004)
         m=sm(yc-.006,yc+.035,ys);al=gaussian_filter(al,sg)-spec['off']-spec.get('loose',0)*sm(yc+.13,yc-.12,ys);sd=np.where(m>0,np.minimum(res,al+.05*(1-m)),res)
     sd=gaussian_filter(sd,.65);V,T,_,_=marching_cubes(sd,0,spacing=(H,)*3);V=V+lo;T=T.astype(int)
     l=np.arange(len(V));V,T=weld(V,T);G=graph(T,len(V));V=V+0;V=.4*V+.6*soft(V,G,3,.5)
@@ -136,7 +136,7 @@ def garment(p,kind,spec,under=None):
     ok=(armw<.5) if not spec.get('sleeve') else np.ones(len(Q),bool)
     if kind=='short':ok=armw<.3
     idx=np.where(ok)[0];D,i=cKDTree(Q[idx]).query(V,14);i=idx[i];cs=np.clip((N[i]*NN[:,None]).sum(2),0,1)+.02
-    same=np.where(np.sign(Q[i,0])*np.sign(V[:,None,0])<0,np.where(np.abs(V[:,None,0])<.01,1,.02),1);w=cs*same/(D+.004)**2;w/=w.sum(1,keepdims=True)
+    same=np.where(np.sign(Q[i,0])*np.sign(V[:,None,0])<0,np.where(np.abs(V[:,None,0])<.0035,1,.01),1);w=cs*same/(D+.004)**2;w/=w.sum(1,keepdims=True)
     mix=lambda A:(A[i]*w.reshape(w.shape+(1,)*(A.ndim-1))).sum(1)
     W=soft(mix(p['W']),G,spec.get('even',14),.8);M={k:soft(mix(v),G,10,.8) for k,v in p['F'].items()}
     b=p['b'];g3=b['g3'][p['first']];w3=b['w3'][p['first']]/255.;ng=len(b['m']['groups']);GW=np.zeros((len(Q),ng));np.add.at(GW,(np.repeat(np.arange(len(Q)),3),g3.ravel()),w3.ravel())
