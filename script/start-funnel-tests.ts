@@ -121,6 +121,11 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("the chat reader keeps only answers it can point to in the chat", got.found.name.v === "Naledi" && got.found.days.v === 4 && !got.found.at && got.found.kit.v.join() === "db" && !got.found.care && got.agreed.length === 0
       && cr.chatText(Array.from({ length: 5000 }, (_, i) => ({ n: i + 1, who: "A", at: "1/1", text: "x".repeat(60) }))).length < 86_000);
     check("a link Kam makes has its own code and key, and only a real programme fits in it", keep.isMadeLink(made) && !keep.isMadeLink("3o9q18s9") && keep.okLinkKey(made, keep.linkKey(made)!) && cc?.name === "Lerato" && !keep.cleanCfg("p-f3okgiynav-<b>x</b> y") && !keep.cleanCfg("javascript:1"));
+    // 1 Jan: a forwarded link opened for anyone, and a copied address could not be switched off.
+    const host = (search: string, hash: string, box: Record<string, string>) => { const w: any = {}, loc: any = { search, hash, pathname: "/plan/t/" }; new Function("window", "location", "history", "localStorage", "navigator", readFileSync("client/public/plan/t/host.js", "utf8"))(Object.assign(w, { addEventListener() {} }), loc, { state: null, replaceState: (_s: any, _t: string, u: string) => { loc.hash = (/#.*/.exec(u) || [""])[0]; } }, { getItem: (k: string) => box[k] ?? null, setItem: (k: string, v: string) => { box[k] = v; }, removeItem: (k: string) => { delete box[k]; } }, {}); return { k: w.KLWHO, loc }; };
+    const box: Record<string, string> = {}, shut = host("?m=" + made, "", box), lockedAt = shut.k.lock(); shut.k.open({ key: "k".repeat(32), cfg: "p-f3okgiynav-Lerato", about: {} }); const mineNow = host("?m=" + made, "", box), copied = host("", "#p-f3okgiynav", {});
+    check("a link opens only with the last 4 digits, holds no name, and a copied address opens nothing", lockedAt === made && mineNow.k.lock() === "" && mineNow.k.id() === made && mineNow.k.name() === "Lerato" && mineNow.loc.hash === "#p-f3okgiynav" && copied.k.id() === "" && /!KLWHO\.id\(\) && !seen\(\)/.test(readFileSync("client/public/plan/t/t.js", "utf8"))
+      && keep.okPin(made, "4567", keep.pinSign(made, "4567")) && !keep.okPin(made, "4568", keep.pinSign(made, "4567")) && !keep.okPin(made, "4567", "") && !keep.isPin("45a7") && !keep.isPin(4567));
     if (was === undefined) delete process.env.COACH_DASHBOARD_KEY; else process.env.COACH_DASHBOARD_KEY = was;
     // 28 Dec: he typed foods the link didn't have, and "eating out" had no way to say what you're having.
     const w2: any = { KLHOST: 1, scrollTo() {} }; new Function("window", readFileSync("client/public/plan/t/more.js", "utf8"))(w2); w.KLMORE = w2.KLMORE; run("plate/plate.js"); run("t/day.js"); const D2 = w.KLDAY, F2 = w.KLPLATE.F;
@@ -175,7 +180,7 @@ check("the Railway address keeps its own root", !isKamlifeDomain("kamlife-coach-
     check("3,072 gym programmes follow how Kam coaches, and a gym client is never given a home move", wrong.size === 0);
     // 30 Dec: his own link opened "At home, no equipment", because an old tap was still saved on his phone. Home exists only when Kam switches it on for that client.
     check("a gym client's link can't open at home, whatever is saved on the phone", tj.includes("canHome = () => about().home === true &&") && tj.includes("athome = canHome() && ("));
-    const pics = (JSON.parse((/const GYM = (\[.*?\]);/s.exec(tj) || [])[1]) as string[]).filter(m => { const g = new Function("return " + /const GEAR = (\{.*?\})/s.exec(tj)![1])(), mach = JSON.parse(/MACH = (\[.*?\])/s.exec(tj)![1]); return (g[m] ? [g[m]] : mach.includes(m) ? [m] : ["f/" + m, "m/" + m]).some((f: string) => !existsSync("client/public/plan/t/g/" + f + ".webp")); }); check("every move has its own picture in the row they tap when a machine is taken", pics.length === 0, pics.join(", "));
+    const pics = (JSON.parse((/const GYM = (\[.*?\]);/s.exec(tj) || [])[1]) as string[]).filter(m => { const g = new Function("return " + /const GEAR = (\{.*?\})/s.exec(tj)![1])(), mach = JSON.parse(/MACH = (\[.*?\])/s.exec(tj)![1]); const has = (f: string) => existsSync("client/public/plan/t/" + f + ".webp"); return g[m] || mach.includes(m) ? !has("g/" + (g[m] || m)) : ["f", "m"].some(s => !has(s + "/" + m + "_s") && !has("h/" + s + "/" + m + "_s")); }); check("every move has its own picture in the row they tap when a machine is taken", pics.length === 0, pics.join(", "));
     const { execFileSync } = await import("node:child_process"); let stamped = true; try { execFileSync("node", ["client/plan3d/stamp.cjs", "--check"]); } catch { stamped = false; }
     check("every file of the link carries its own version, so nobody trains on an old one (run node client/plan3d/stamp.cjs)", stamped);
   }
@@ -273,12 +278,32 @@ check("no database change is an empty file, and the links' one is there", readdi
   const bad = Object.keys(need).filter(v => !at(v).length || at(v).some((t: string) => !need[v].test(t))); check(`every set-up is said in words${bad.length ? ` (${bad.join(", ")})` : ""}`, bad.length === 0);
 }
 
+// 31 Dec: start weight and goal. The server keeps two sensible numbers or nothing, and the phone still has the weight after it is closed.
+{
+  const { cleanAbout } = await import("../server/workout-viewer"), kg = (k: unknown) => (cleanAbout({ line: "", kg: k }) as any)?.kg, t = readFileSync("client/public/plan/t/t.js", "utf8");
+  check("start weight and goal are kept, nonsense is not", JSON.stringify(kg([84, 72.04])) === "[84,72]" && !kg([84]) && !kg([8, 72]) && !kg(["<b>", 72]) && !kg(undefined));
+  check("their own weight is still there when they open the link again", /wt: Array\.isArray\(x\.wt\)/.test(t) && /wt: x\.wt \|\| \[\]/.test(t) && /x\.wt = by\(/.test(readFileSync("client/public/plan/t/keep.js", "utf8")));
+}
+// 31 Dec: "the music must not turn off". Nothing may open the speaker until they ask for sound.
+{
+  const k = readFileSync("client/public/plan/t/k3/k3.js", "utf8"), t = readFileSync("client/public/plan/t/t.js", "utf8");
+  check("the training page is silent, so their music keeps playing", (k.match(/webkitAudioContext/g) || []).length === 1 && /if\(!Kh\)\{ki&&ki\.suspend\(\);return\}try/.test(k) && !/[,\s]Kh=!0/.test(k) && /sound = X\.sound === true/.test(t) && !/<audio|new Audio|"video"\).*autoplay/.test(t));
+}
+// 31 Dec: the row of other machines looked like a list to do. They stay behind one button, and every move says why.
+{
+  const t = readFileSync("client/public/plan/t/t.js", "utf8"), w: any = {}; new Function("window", readFileSync("client/public/plan/build.js", "utf8"))(w);
+  const why = /const WHY = (\{.*?\});/.exec(t), W = why ? new Function("return " + why[1])() : {}, miss = [...new Set(w.KAMLIFE_BUILD.library.map((v: any) => v.s))].filter((s: any) => !W[s]);
+  check(`every move says why${miss.length ? ` (${miss.join(", ")})` : ""}`, miss.length === 0); check("the swaps are closed until they tap", /let open = false/.test(t) && /g\.hidden = !open/.test(t));
+}
+
 // 31 Dec: the chat makes every client's link until 100 clients. It never guesses, it stops for pregnancy and under 18, and what comes out is what was said.
 {
-  const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", careful: [], goal: "Stronger glutes" }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });
+  const { make, B } = createRequire(import.meta.url)("./make-link.cjs"), base = { name: "Lerato", sex: "f", days: 4, where: "gym", history: "on and off", careful: [], goal: "Stronger glutes", weight: [84, 72], height: 160 }, good = make({ ...base, missing: ["hack squat"], change: [{ day: 1, out: "Leg curl", in: "Lying leg curl" }, { day: 2, move: "Lat pulldown", sets: 4 }] });
   const [code, about] = String(good.link).split("#c=")[1].split("~"), days = B.exact(B.decode("#" + code), JSON.parse(Buffer.from(about, "base64url").toString()).plan).days;
+  const held = (c: object) => JSON.parse(Buffer.from(String(make({ ...base, ...c }).link).split("~")[1], "base64url").toString());
+  check("training history and real lifts from the chat reach the link, and nobody new or injured is pushed", !!make({ ...base, history: undefined }).ask && held({ history: "training now", push: true, lifts: { "Hip thrust": 60 } }).lifts.hipthrust === 60 && held({ history: "new" }).level === 0 && !!make({ ...base, push: true }).ask && !!make({ ...base, history: "training now", push: true, careful: ["knee"] }).ask);
   check("the chat's link holds what Kam said", days[0].items.some((m: any) => m.name === "Lying leg curl") && days[1].items.some((m: any) => m.name === "Lat pulldown" && m.sets === 4) && days.every((d: any) => d.items.every((m: any) => m.man !== "hack")));
-  check("the chat asks instead of guessing, and stops when it must", !!make({ ...base, days: undefined }).ask && !!make({ ...base, goal: undefined }).ask && !!make({ ...base, missing: ["the blue machine"] }).ask && !!make({ ...base, careful: undefined }).ask && !!make({ ...base, careful: ["pregnant"] }).stop && !!make({ ...base, age: 16 }).stop && !!make({ ...base, where: "home", has: ["bands"], change: [{ day: 1, add: "Leg press" }] }).ask);
+  check("the chat asks instead of guessing, and stops when it must", !!make({ ...base, days: undefined }).ask && !!make({ ...base, goal: undefined }).ask && !!make({ ...base, weight: undefined }).ask && !!make({ ...base, weight: [84, 40] }).ask && !make({ ...base, weight: null }).ask && !!make({ ...base, missing: ["the blue machine"] }).ask && !!make({ ...base, careful: undefined }).ask && !!make({ ...base, careful: ["pregnant"] }).stop && !!make({ ...base, age: 16 }).stop && !!make({ ...base, where: "home", has: ["bands"], change: [{ day: 1, add: "Leg press" }] }).ask);
 }
 
 // 30 Dec (founder): "There are chairs in gyms and houses in gyms." A gym client only gets gym moves, a home client only home moves, and every picture of a move is drawn in that room.
@@ -603,6 +628,15 @@ check("her Ask box reads the same programme her link shows when she keeps her 4-
   const dayOn = (iso: string) => new Function(startJs.match(/const startDay = .*;/)![0] + "return startDay")()(Date.parse(iso));
   check("new clients see R700 for 90 days or R250 a month until 31 January, then R900 or R350; clients from 2026 keep R250", priceOn("2027-01-31T23:59:00+02:00") === "250 R700" && priceOn("2027-02-01T00:01:00+02:00") === "350 R900" && /if\(!JAN\)\{[\s\S]*"R350"[\s\S]*R900 for your first 90 days[\s\S]*You keep R250 a month/.test(payJs) && /id="monthPrice">R250</.test(payHtml) && !/pay R350/.test(payHtml) && payHtml.includes("You still pay R250 a month.") && !/R450|R1,200/.test(startJs + payJs + payHtml));
   check("the 90-Day Progression says Monday 4 January, then always the next Monday", dayOn("2027-01-01T09:00:00+02:00") === "4 January" && dayOn("2027-01-04T20:00:00+02:00") === "4 January" && dayOn("2027-01-05T00:30:00+02:00") === "11 January" && dayOn("2027-01-31T12:00:00+02:00") === "1 February");
+}
+
+// 31 Dec: everybody's link was made one at a time. One page now holds up to ten clients, and one tap makes them all.
+{
+  const { make, together } = createRequire(import.meta.url)("./make-link.cjs"), one = (name: string, phone?: string) => make({ name, sex: "f", days: 3, where: "gym", history: "new", careful: [], goal: "", weight: null, phone });
+  const l = Array.from({ length: 12 }, (_, i) => one("Client" + "abcdefghijkl"[i], i ? undefined : "082 123 4567")), pages: string[] = together(l), page = readFileSync("client/public/plan/new/new.js", "utf8"), shape = new RegExp(/b = \/(\^#b=.*?\$)\//.exec(page)![1]);
+  const back = pages.flatMap(u => u.slice(u.indexOf("#b=") + 3).split("."));
+  check("clients made together come back as pages of ten, each one the same as their own link", pages.length === 2 && pages.every(u => shape.test(u.slice(u.indexOf("#")))) && back.length === 12 && back.every((b, i) => b.split(":")[0] === l[i].link.split("#c=")[1]) && back[0].endsWith(":27821234567"));
+  check("a phone number that is not right is asked about, not sent to a stranger", !!one("Lerato", "0821").ask);
 }
 
 // 27 Dec: three moves were listed as moving clips before their files were there, so those moves would have stayed still.
